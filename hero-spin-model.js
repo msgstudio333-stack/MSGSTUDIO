@@ -1,61 +1,63 @@
-// One layered object keeps the original four Figma strokes together.
-export const HERO_LAYER_COUNT = 30;
+import { RHINO_MODEL } from './hero-rhino-data.js';
+
+export { RHINO_MODEL };
+export const HERO_LAYER_COUNT = RHINO_MODEL.layers.length;
 export const HERO_OBJECT_COUNT = 1;
-export const HERO_SCALE = 2;
-export const HERO_MOTION_SPEED = 2;
+export const HERO_LINE_COUNT = RHINO_MODEL.curves;
 export const HERO_FRAME_MS = 1000 / 30;
-export const HERO_SLICES = Object.freeze([
-  { src: '/assets/hero-line-01.svg', node: '2315:13', x: -729, y: -518, width: 1458, height: 347 },
-  { src: '/assets/hero-line-02.svg', node: '2315:14', x: -729, y: -173, width: 1458, height: 346 },
-  { src: '/assets/hero-line-03.svg', node: '2315:15', x: -729, y: -173, width: 1458, height: 347 },
-  { src: '/assets/hero-line-04.svg', node: '2315:16', x: -729, y: 171, width: 1458, height: 347 }
-]);
-export const HERO_OBJECT_SLICES = Object.freeze([[0, 1, 2, 3]]);
+export const HERO_ROTATION_SECONDS = 10.5;
 const TAU = Math.PI * 2;
+const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0);
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
 export function createLayerProfiles() {
-  return Array.from({ length: HERO_LAYER_COUNT }, (_, index) => ({
-    index, group: 0,
-    phase: .7 - index * .04,
-    // Shared period preserves staggered turning without long-running drift.
-    period: 21,
-    lag: .16 + index * .014,
-    y: (index - 14.5) * 8,
-    z: (index - 14.5) * 5.5
+  return RHINO_MODEL.layers.map((layer, index) => ({
+    index, name: layer.name, sourceLayerIndex: layer.sourceLayerIndex,
+    height: layer.height - RHINO_MODEL.center[2], segments: layer.segments,
+    // Start from the exact saved model; the top floor leads the lower floors.
+    delay: (HERO_LAYER_COUNT - 1 - index) * .055,
+    lag: .16 + (HERO_LAYER_COUNT - 1 - index) * .022
   }));
 }
+
 export function rotationAt(profile, seconds) {
-  const turn = seconds * HERO_MOTION_SPEED * TAU / profile.period;
-  return profile.phase + turn + .14 * Math.sin(turn + profile.index * .16);
+  const turn = Math.max(0, seconds - profile.delay) * TAU / HERO_ROTATION_SECONDS;
+  const offset = profile.index * .21;
+  return turn + .08 * (Math.sin(turn + offset) - Math.sin(offset));
 }
+
 export function followPointer(current, target, dt, lag) {
   const amount = 1 - Math.exp(-Math.max(0, dt) / lag);
   return current + (clamp(target, -1, 1) - current) * amount;
 }
-function rotate(point, yaw, pitch, roll = 0) {
-  const a = point.x * Math.cos(yaw) + point.z * Math.sin(yaw);
-  const b = -point.x * Math.sin(yaw) + point.z * Math.cos(yaw);
-  const y = point.y * Math.cos(pitch) - b * Math.sin(pitch);
-  return {
-    x: a * Math.cos(roll) - y * Math.sin(roll),
-    y: a * Math.sin(roll) + y * Math.cos(roll),
-    z: point.y * Math.sin(pitch) + b * Math.cos(pitch)
-  };
-}
+
+// Coordinates remain in Rhino's right-handed XYZ system: Z is the vertical axis.
 export function layerFrame(profile, seconds, pointer = { x: 0, y: 0 }) {
-  const motionSeconds = seconds * HERO_MOTION_SPEED;
-  const yaw = rotationAt(profile, seconds) + pointer.x * .35;
-  const pitch = .08 * Math.sin(motionSeconds * .23 + profile.index * .14) + pointer.y * .12;
-  const roll = .035 * Math.sin(motionSeconds * .17 + profile.index * .19);
-  const view = point => rotate(point, -.12 + pointer.x * .16, -.24 + pointer.y * .18);
-  return {
-    profile,
-    origin: view({ x: 0, y: profile.y, z: profile.z }),
-    horizontal: view(rotate({ x: 1, y: 0, z: 0 }, yaw, pitch, roll)),
-    vertical: view(rotate({ x: 0, y: 1, z: 0 }, yaw, pitch, roll)),
-    opacity: .32 + .4 * Math.abs(Math.cos(yaw))
-  };
+  const yaw = rotationAt(profile, seconds) + clamp(pointer.x, -1, 1) * .32;
+  const cosine = Math.cos(yaw), sine = Math.sin(yaw);
+  const segments = profile.segments.map(segment => segment.map(([rawX, rawY]) => {
+    const x = rawX - RHINO_MODEL.center[0], y = rawY - RHINO_MODEL.center[1];
+    return [x * cosine - y * sine, x * sine + y * cosine, profile.height];
+  }));
+  return { profile, segments, tilt: clamp(pointer.y, -1, 1) * .09 };
 }
+
+export function projectPoint(point, tilt = 0) {
+  const { right, up, towardViewer, distance } = RHINO_MODEL.camera;
+  const horizontal = dot(point, right), vertical = dot(point, up), depth = dot(point, towardViewer);
+  const cosine = Math.cos(tilt), sine = Math.sin(tilt);
+  const y = vertical * cosine - depth * sine, z = vertical * sine + depth * cosine;
+  const perspective = distance / Math.max(distance * .2, distance - z);
+  return { x: horizontal * perspective, y: -y * perspective, depth: z };
+}
+
+// A rotation-invariant envelope keeps all 12 floors visible throughout a turn.
+const radius = Math.max(...RHINO_MODEL.layers.flatMap(layer => layer.segments.flatMap(segment => segment.map(([x, y]) => Math.hypot(x - RHINO_MODEL.center[0], y - RHINO_MODEL.center[1])))));
+const halfHeight = (RHINO_MODEL.bounds.max[2] - RHINO_MODEL.bounds.min[2]) / 2;
+const maxTilt = .09;
+const maxDepth = radius + halfHeight * (Math.abs(RHINO_MODEL.camera.towardViewer[2]) + Math.sin(maxTilt));
+export const HERO_VIEW_SIZE = Object.freeze(RHINO_MODEL.motionEnvelope);
+
 export function canvasLayout(width, height, devicePixelRatio = 1) {
   width = Math.max(1, width); height = Math.max(1, height);
   const ratio = Math.min(Math.max(.5, devicePixelRatio), 1.5, Math.sqrt(3000000 / (width * height)));
@@ -63,31 +65,36 @@ export function canvasLayout(width, height, devicePixelRatio = 1) {
     width, height, ratio,
     pixelWidth: Math.max(1, Math.floor(width * ratio)),
     pixelHeight: Math.max(1, Math.floor(height * ratio)),
-    scale: HERO_SCALE * Math.min(width * .86 / 1458, height * .95 / 1860)
+    scale: Math.min(width * .92 / HERO_VIEW_SIZE.width, height * .96 / HERO_VIEW_SIZE.height)
   };
 }
-export function objectCenter(layout) {
-  return { x: layout.width / 2, y: layout.height / 2 };
+
+export function projectedSegments(frames, layout) {
+  return frames.flatMap(frame => frame.segments.map(segment => {
+    const [a, b] = segment.map(point => projectPoint(point, frame.tilt));
+    return {
+      layer: frame.profile.index,
+      a: { x: layout.width / 2 + a.x * layout.scale, y: layout.height / 2 + a.y * layout.scale },
+      b: { x: layout.width / 2 + b.x * layout.scale, y: layout.height / 2 + b.y * layout.scale },
+      depth: (a.depth + b.depth) / 2
+    };
+  })).sort((a, b) => a.depth - b.depth);
 }
-export function drawHeroFrame(context, images, frames, layout) {
-  const { ratio, scale } = layout;
+
+export function drawHeroFrame(context, frames, layout) {
+  const { ratio } = layout;
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, layout.pixelWidth, layout.pixelHeight);
-  // A shared affine projection per plane preserves the original SVG geometry.
-  for (const frame of [...frames].sort((a, b) => b.origin.z - a.origin.z)) {
-    const s = scale * 3000 / (3000 + frame.origin.z);
-    const center = objectCenter(layout, frame.profile.group);
-    context.globalAlpha = frame.opacity;
-    context.setTransform(
-      frame.horizontal.x * s * ratio, frame.horizontal.y * s * ratio,
-      frame.vertical.x * s * ratio, frame.vertical.y * s * ratio,
-      (center.x + frame.origin.x * s) * ratio,
-      (center.y + frame.origin.y * s) * ratio
-    );
-    HERO_OBJECT_SLICES[frame.profile.group].forEach(index => {
-      const slice = HERO_SLICES[index];
-      context.drawImage(images[index], slice.x, slice.y);
-    });
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.strokeStyle = '#171717';
+  context.lineWidth = .9;
+  context.lineCap = 'round';
+  for (const segment of projectedSegments(frames, layout)) {
+    context.globalAlpha = clamp(.66 + segment.depth / (maxDepth * 4), .4, .88);
+    context.beginPath();
+    context.moveTo(segment.a.x, segment.a.y);
+    context.lineTo(segment.b.x, segment.b.y);
+    context.stroke();
   }
   context.globalAlpha = 1;
   context.setTransform(1, 0, 0, 1, 0, 0);

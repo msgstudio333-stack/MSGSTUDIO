@@ -1,19 +1,11 @@
-import { HERO_SLICES, HERO_FRAME_MS, HERO_OBJECT_COUNT, clamp, createLayerProfiles, followPointer, layerFrame, canvasLayout, drawHeroFrame } from './hero-spin-model.js';
+import { HERO_FRAME_MS, HERO_OBJECT_COUNT, HERO_LINE_COUNT, clamp, createLayerProfiles, followPointer, layerFrame, canvasLayout, drawHeroFrame } from './hero-spin-model.js';
 
-function loadImage(src, win) {
-  return new Promise((resolve, reject) => {
-    const image = new win.Image();
-    image.decoding = 'async';
-    image.onload = () => image.naturalWidth && image.naturalHeight ? resolve(image) : reject(new Error('Empty SVG'));
-    image.onerror = () => reject(new Error('SVG unavailable'));
-    image.src = src;
-  });
-}
-export function initHeroSpin(root, { win = window, doc = document, imageLoader = src => loadImage(src, win) } = {}) {
+export function initHeroSpin(root, { win = window, doc = document } = {}) {
   const stage = root.querySelector('[data-hero-spin-stage]');
   const canvas = stage?.querySelector('canvas');
   const toggle = root.querySelector('[data-hero-motion-toggle]');
-  const context = canvas?.getContext('2d');
+  let context;
+  try { context = canvas?.getContext('2d'); } catch { /* Keep the Rhino SVG fallback. */ }
   if (!stage || !context || !toggle) return null;
   const policy = win.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = win.matchMedia('(hover: hover) and (pointer: fine)');
@@ -21,7 +13,7 @@ export function initHeroSpin(root, { win = window, doc = document, imageLoader =
   const pointers = profiles.map(() => ({ x: 0, y: 0 }));
   const target = { x: 0, y: 0 };
   let visible = !win.IntersectionObserver, pageActive = true, paused = false, destroyed = false;
-  let images = null, loading = null, failed = false, frameId = 0, lastPaint = null, elapsed = 0;
+  let ready = false, failed = false, frameId = 0, lastPaint = null, elapsed = 0;
   let layout = canvasLayout(1, 1), bounds = null;
   const cleanups = [];
   function listen(node, event, handler, options) {
@@ -29,22 +21,27 @@ export function initHeroSpin(root, { win = window, doc = document, imageLoader =
     cleanups.push(() => node.removeEventListener(event, handler, options));
   }
   const blocked = () => doc.body.classList.contains('menu-open') || doc.body.classList.contains('design-open');
-  const runnable = () => images && !failed && !destroyed && !paused && !policy.matches && visible && pageActive && !doc.hidden && !blocked();
+  const runnable = () => ready && !failed && !destroyed && !paused && !policy.matches && visible && pageActive && !doc.hidden && !blocked();
   function stop() {
     if (frameId) win.cancelAnimationFrame(frameId);
     frameId = 0;
     lastPaint = null;
   }
   function draw() {
-    if (!images) return;
-    drawHeroFrame(context, images, profiles.map((profile, index) => layerFrame(profile, elapsed, pointers[index])), layout);
+    try {
+      drawHeroFrame(context, profiles.map((profile, index) => layerFrame(profile, elapsed, pointers[index])), layout);
+      return true;
+    } catch {
+      failed = true;
+      return false;
+    }
   }
   function measure() {
     bounds = stage.getBoundingClientRect();
     layout = canvasLayout(bounds.width, bounds.height, win.devicePixelRatio || 1);
     if (canvas.width !== layout.pixelWidth) canvas.width = layout.pixelWidth;
     if (canvas.height !== layout.pixelHeight) canvas.height = layout.pixelHeight;
-    if (images && !policy.matches) draw();
+    if (ready && !policy.matches && !draw()) reconcile();
   }
   function frame(now) {
     frameId = 0;
@@ -58,37 +55,29 @@ export function initHeroSpin(root, { win = window, doc = document, imageLoader =
         pointers[index].y = followPointer(pointers[index].y, target.y, dt, profile.lag);
       });
       draw();
+      if (failed) { reconcile(); return; }
       lastPaint = now;
     }
     frameId = win.requestAnimationFrame(frame);
   }
   function boot() {
-    if (loading || images || failed || destroyed || policy.matches || !visible || doc.hidden || !pageActive) return;
-    loading = Promise.all(HERO_SLICES.map(slice => imageLoader(slice.src)));
-    loading.then(result => {
-      if (destroyed) return;
-      images = result;
-      measure();
-      reconcile();
-    }).catch(() => {
-      if (destroyed) return;
-      failed = true;
-      reconcile();
-    });
+    if (ready || failed || destroyed || policy.matches || !visible || doc.hidden || !pageActive || blocked()) return;
+    ready = true;
+    measure();
   }
   function reconcile() {
     if (destroyed) return;
-    const animated = !!images && !failed && !policy.matches;
+    boot();
+    const animated = ready && !failed && !policy.matches;
     root.dataset.heroMode = animated ? 'animated' : 'static';
     canvas.hidden = !animated;
     toggle.hidden = !animated;
     toggle.setAttribute('aria-pressed', String(paused));
     toggle.setAttribute('aria-label', paused ? '배경 애니메이션 재생' : '배경 애니메이션 일시정지');
-    root.dataset.heroMotion = policy.matches ? 'reduced' : failed ? 'static' : !images ? 'loading' : paused ? 'paused' : runnable() ? 'running' : 'suspended';
+    root.dataset.heroMotion = policy.matches ? 'reduced' : failed ? 'static' : !ready ? 'loading' : paused ? 'paused' : runnable() ? 'running' : 'suspended';
     if (runnable()) {
       if (!frameId) frameId = win.requestAnimationFrame(frame);
     } else stop();
-    boot();
   }
   function resetPointer() { target.x = 0; target.y = 0; }
   function pointerMove(event) {
@@ -122,6 +111,8 @@ export function initHeroSpin(root, { win = window, doc = document, imageLoader =
   mutation?.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
   root.dataset.heroLayerCount = String(profiles.length);
   root.dataset.heroObjectCount = String(HERO_OBJECT_COUNT);
+  root.dataset.heroLineCount = String(HERO_LINE_COUNT);
+  root.dataset.heroModel = 'rhino';
   measure();
   reconcile();
   return {

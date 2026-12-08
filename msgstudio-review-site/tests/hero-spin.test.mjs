@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { HERO_SLICES, HERO_OBJECT_SLICES, HERO_OBJECT_COUNT, createLayerProfiles, rotationAt, followPointer, layerFrame, canvasLayout, objectCenter } from '../site/hero-spin-model.js';
+import { RHINO_MODEL, HERO_LAYER_COUNT, HERO_LINE_COUNT, HERO_OBJECT_COUNT, HERO_ROTATION_SECONDS, createLayerProfiles, rotationAt, followPointer, layerFrame, projectPoint, projectedSegments, canvasLayout } from '../site/hero-spin-model.js';
 import { initHeroSpin } from '../site/hero-spin.js';
 
 function emitter(extra = {}) {
@@ -12,12 +12,17 @@ function emitter(extra = {}) {
     emit(type, detail = {}) { for (const fn of listeners.get(type) ?? []) fn(detail); }
   }, extra);
 }
-function harness({ reduced = false, failLoad = false, width = 1440, height = 500 } = {}) {
-  const frames = new Map(), loaded = [], classes = new Set();
+function harness({ reduced = false, failDraw = false, noContext = false, width = 1440, height = 585 } = {}) {
+  const frames = new Map(), classes = new Set(), coordinates = [];
   let nextId = 0, now = 0, intersect, mutation, reads = 0, draws = 0;
-  const transforms = [];
-  const ctx = { globalAlpha: 1, clearRect() {}, setTransform(...args) { assert.ok(args.every(Number.isFinite)); transforms.push(args); if (transforms.length > 40) transforms.shift(); }, drawImage(image) { assert.ok(loaded.includes(image.src)); draws++; } };
-  const canvas = { hidden: true, width: 0, height: 0, getContext: () => ctx };
+  const record = (x,y) => { assert.ok(Number.isFinite(x) && Number.isFinite(y)); coordinates.push([x,y]); if (coordinates.length > 40) coordinates.shift(); };
+  const ctx = {
+    globalAlpha: 1, clearRect() {},
+    setTransform(...args) { assert.ok(args.every(Number.isFinite)); },
+    beginPath() { if (failDraw) throw Error('Canvas unavailable'); },
+    moveTo: record, lineTo: record, stroke() { draws++; }
+  };
+  const canvas = { hidden: true, width: 0, height: 0, getContext: () => noContext ? null : ctx };
   const stage = { querySelector: () => canvas, getBoundingClientRect() { reads++; return { left: 0, top: 100, width, height }; } };
   const toggle = emitter({ hidden: true, attrs: {}, setAttribute(key, value) { this.attrs[key] = value; } });
   const root = emitter({ dataset: {}, querySelector: selector => selector.includes('stage') ? stage : toggle });
@@ -32,136 +37,142 @@ function harness({ reduced = false, failLoad = false, width = 1440, height = 500
     IntersectionObserver: class { constructor(fn) { intersect = fn; } observe() {} disconnect() {} },
     MutationObserver: class { constructor(fn) { mutation = fn; } observe() {} disconnect() {} }
   });
-  const controller = initHeroSpin(root, { win, doc, imageLoader: async src => { if (failLoad) throw Error('load failed'); loaded.push(src); return { src }; } });
-  const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
-  return { root, canvas, toggle, frames, loaded, transforms, controller, doc, policy, win,
+  const controller = initHeroSpin(root, { win, doc });
+  return { root, canvas, toggle, frames, coordinates, controller, doc, policy, win,
     get reads() { return reads; }, get draws() { return draws; },
-    async enter(value = true) { intersect([{ isIntersecting: value }]); await flush(); },
-    async reduce(value) { policy.matches = value; policy.emit('change'); await flush(); },
+    enter(value = true) { intersect?.([{ isIntersecting: value }]); },
+    reduce(value) { policy.matches = value; policy.emit('change'); },
+    fail() { failDraw = true; },
     overlay(value) { value ? classes.add('menu-open') : classes.delete('menu-open'); mutation(); },
     pointer(x = width, y = 100 + height / 2, pointerType = 'mouse') { root.emit('pointermove', { clientX: x, clientY: y, pointerType, target: { closest: () => false } }); },
     advance(count, fps = 60) { for (let i = 0; i < count; i++) { now += 1000 / fps; const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)); } }
   };
 }
 
-test('one centered object retains 30 staggered layers at twice the original size and motion speed', () => {
+test('the Rhino source supplies one structure with 12 original floors and 72 original line segments', () => {
   const profiles = createLayerProfiles();
+  assert.equal(RHINO_MODEL.gitBlob, '72dbeb3ff052373f606a1a690101f1dab9353089');
   assert.equal(HERO_OBJECT_COUNT, 1);
-  assert.equal(profiles.length, 30);
-  assert.ok(profiles.every(profile => profile.group === 0));
-  assert.equal(new Set(profiles.map(p => p.phase)).size, 30);
-  for (const profile of profiles) {
-    for (const seconds of [0, .5, 5.25, 10.5, 120]) {
-      const originalTurnAtDoubleTime = seconds * 2 * Math.PI * 2 / 21;
-      const expected = profile.phase + originalTurnAtDoubleTime + .14 * Math.sin(originalTurnAtDoubleTime + profile.index * .16);
-      assert.ok(Math.abs(rotationAt(profile, seconds) - expected) < 1e-12, 'the entire eased rotation plays at exactly double speed');
-    }
-    assert.ok(Math.abs(rotationAt(profile, 10.5) - rotationAt(profile, 0) - Math.PI * 2) < 1e-12);
-    for (const seconds of [0, 19.5, 60, 120, 86400]) for (const x of [-1, 0, 1]) {
-      const frame = layerFrame(profile, seconds, { x, y: -x });
-      for (const vector of [frame.origin, frame.horizontal, frame.vertical]) assert.ok(Object.values(vector).every(Number.isFinite));
-      const a = frame.horizontal, b = frame.vertical;
-      assert.ok(Math.abs(Math.hypot(a.x, a.y, a.z) - 1) < 1e-12, 'SVG planes keep their original scale');
-      assert.ok(Math.abs(a.x * b.x + a.y * b.y + a.z * b.z) < 1e-12, 'rotated SVG axes remain perpendicular');
+  assert.equal(HERO_LAYER_COUNT, 12);
+  assert.equal(HERO_LINE_COUNT, 72);
+  assert.equal(profiles.reduce((sum,p)=>sum+p.segments.length,0),72);
+  assert.equal(new Set(profiles.map(p=>p.sourceLayerIndex)).size,12);
+  for (const p of profiles) {
+    assert.equal(p.segments.length,6);
+    assert.equal(rotationAt(p,0),0, 'the first frame retains the original layer alignment');
+    const frame=layerFrame(p,0);
+    for(let i=0;i<6;i++) for(let endpoint=0;endpoint<2;endpoint++) {
+      const source=p.segments[i][endpoint], actual=frame.segments[i][endpoint];
+      assert.deepEqual(actual,[source[0]-RHINO_MODEL.center[0],source[1]-RHINO_MODEL.center[1],p.height]);
     }
   }
-  for (const seconds of [0, 120, 3600, 86400]) {
-    {
-      const angles = profiles.map(profile => rotationAt(profile, seconds));
-      assert.ok(Math.max(...angles) - Math.min(...angles) < Math.PI / 2,
-        'each staggered object stays coherent even after a full day');
-    }
-  }
-  for (const [width, height] of [[1440, 500], [390, 415], [320, 420], [2560, 720]]) {
-    const layout = canvasLayout(width, height);
-    assert.deepEqual(objectCenter(layout), { x: width / 2, y: height / 2 });
-    assert.equal(layout.scale, 2 * Math.min(width * .86 / 1458, height * .95 / 1860));
-  }
-  assert.deepEqual(HERO_OBJECT_SLICES, [[0, 1, 2, 3]], 'one object keeps all four original strokes in their original positions');
+  for(let i=1;i<profiles.length;i++) assert.ok(Math.abs(profiles[i].height-profiles[i-1].height-258.955045984649)<1e-6);
 });
 
-test('pointer follow is frame-rate independent and trailing layers respond later', () => {
-  const follow = fps => { let value = 0; for (let i = 0; i < fps; i++) value = followPointer(value, 1, 1 / fps, .35); return value; };
-  assert.ok(Math.abs(follow(30) - follow(120)) < 1e-12);
-  const profiles = createLayerProfiles();
-  const early = followPointer(0, 1, .1, profiles[0].lag), late = followPointer(0, 1, .1, profiles.at(-1).lag);
-  assert.ok(early > late && early < 1 && late > 0);
-});
-
-test('high-DPI and mobile canvases stay within the pixel budget', () => {
-  for (const [width, height] of [[320, 420], [390, 500], [1440, 600], [3840, 2160], [7680, 4320]]) {
-    const view = canvasLayout(width, height, 3);
-    assert.ok(view.pixelWidth * view.pixelHeight <= 3000000);
-    assert.ok(view.ratio <= 1.5 && view.scale > 0);
+test('12 floors rotate about their own vertical centers without changing line lengths or floor spacing', () => {
+  const profiles=createLayerProfiles();
+  assert.equal(HERO_ROTATION_SECONDS,10.5);
+  assert.equal(new Set(profiles.map(p=>p.delay)).size,12);
+  for(const seconds of [0,.3,1,5,30,120,86400]) {
+    const angles=profiles.map(p=>rotationAt(p,seconds));
+    assert.ok(Math.max(...angles)-Math.min(...angles)<1, 'the phase spread stays bounded over a full day');
+    for(const p of profiles) {
+      if(seconds>1) assert.ok(Math.abs(rotationAt(p,seconds+10.5)-rotationAt(p,seconds)-Math.PI*2)<1e-9);
+      const frame=layerFrame(p,seconds,{x:1,y:-1});
+      for(let i=0;i<6;i++) {
+        const [a,b]=frame.segments[i], [sourceA,sourceB]=p.segments[i];
+        assert.ok(Math.abs(Math.hypot(...a.map((v,k)=>v-b[k]))-Math.hypot(...sourceA.map((v,k)=>v-sourceB[k])))<1e-9);
+        assert.equal(a[2],p.height);assert.equal(b[2],p.height);
+      }
+    }
   }
 });
 
-test('visible animation uses one bounded loop, shares four SVGs and avoids layout reads per frame', async () => {
-  const h = harness();
-  assert.equal(h.loaded.length, 0, 'offscreen hero does not load the animated assets');
-  await h.enter();
-  assert.equal(h.loaded.length, 4);
-  assert.equal(h.controller.layerCount, 30);
-  assert.equal(h.root.dataset.heroObjectCount, '1');
-  assert.equal(h.controller.state, 'running');
-  const reads = h.reads, draws = h.draws;
-  h.advance(120);
-  assert.equal(h.frames.size, 1);
-  assert.equal(h.reads, reads);
-  assert.ok(h.draws - draws >= 58 * 120 && h.draws - draws <= 61 * 120, 'paint caps at 30fps on a 60Hz screen');
-  assert.ok(h.controller.elapsed > 1.9 && h.controller.elapsed < 2.01);
+test('the original Perspective camera is orthonormal and preserves the reference projection', () => {
+  const {right,up,towardViewer}=RHINO_MODEL.camera;
+  for(const v of [right,up,towardViewer]) assert.ok(Math.abs(Math.hypot(...v)-1)<1e-12);
+  for(const [a,b] of [[right,up],[right,towardViewer],[up,towardViewer]]) assert.ok(Math.abs(a.reduce((sum,v,i)=>sum+v*b[i],0))<1e-12);
+  const p=projectPoint([-728,-516.999765,-1424.25275291557]);
+  assert.ok(Math.abs(p.x-(-830.5856838608983))<1e-8);
+  assert.ok(Math.abs(p.y-1416.595465590101)<1e-8);
+  assert.ok(Math.abs(p.depth-(-213.9543700462355))<1e-8);
+  assert.ok(p.x<0&&p.y>0, 'the lower-left source corner stays below and left of the center');
+});
+
+test('all projected strokes remain visible through complete turns and pointer extremes on desktop and mobile', () => {
+  const profiles=createLayerProfiles();
+  for(const [width,height] of [[320,505],[390,505],[1440,585],[2560,865]]) {
+    const layout=canvasLayout(width,height,3);
+    assert.ok(layout.pixelWidth*layout.pixelHeight<=3000000);
+    assert.ok(layout.ratio<=1.5);
+    for(let step=0;step<=32;step++) for(const x of [-1,0,1]) for(const y of [-1,0,1]) {
+      const lines=projectedSegments(profiles.map(p=>layerFrame(p,step*10.5/32,{x,y})),layout);
+      assert.equal(lines.length,72);
+      for(const line of lines) for(const p of [line.a,line.b]) {
+        assert.ok(p.x>=0&&p.x<=width,`horizontal clipping at ${width}px`);
+        assert.ok(p.y>=0&&p.y<=height,`vertical clipping at ${height}px`);
+      }
+    }
+  }
+});
+
+test('pointer follow is frame-rate independent and the lower layers trail the upper layers', () => {
+  const follow=fps=>{let value=0;for(let i=0;i<fps;i++)value=followPointer(value,1,1/fps,.35);return value;};
+  assert.ok(Math.abs(follow(30)-follow(120))<1e-12);
+  const profiles=createLayerProfiles();
+  assert.ok(followPointer(0,1,.1,profiles.at(-1).lag)>followPointer(0,1,.1,profiles[0].lag));
+});
+
+test('visible animation paints 72 lines in a single 30fps loop without image requests or layout reads per frame', () => {
+  const h=harness();assert.equal(h.draws,0);h.enter();
+  assert.equal(h.controller.layerCount,12);
+  assert.equal(h.root.dataset.heroObjectCount,'1');assert.equal(h.root.dataset.heroLineCount,'72');
+  assert.equal(h.controller.state,'running');
+  const reads=h.reads,draws=h.draws;h.advance(120);
+  assert.equal(h.frames.size,1);assert.equal(h.reads,reads);
+  assert.ok(h.draws-draws>=58*72&&h.draws-draws<=61*72);
+  assert.ok(h.controller.elapsed>1.9&&h.controller.elapsed<2.01);
+  h.controller.destroy();assert.equal(h.frames.size,0);assert.equal(h.canvas.hidden,true);
+});
+
+test('mouse movement changes the projection while touch preserves native scrolling and the idle projection', () => {
+  const mouse=harness(),touch=harness(),idle=harness();
+  for(const h of [mouse,touch,idle])h.enter();
+  mouse.pointer();touch.pointer(undefined,undefined,'touch');
+  for(const h of [mouse,touch,idle])h.advance(60);
+  assert.notDeepEqual(mouse.coordinates,idle.coordinates);assert.deepEqual(touch.coordinates,idle.coordinates);
+  for(const h of [mouse,touch,idle])h.controller.destroy();
+});
+
+test('pause, hidden tabs, menus, routes and offscreen hero freeze time and resume without a jump', () => {
+  const h=harness();h.enter();h.advance(60);
+  const freeze=action=>{const elapsed=h.controller.elapsed;action();h.advance(600);assert.equal(h.frames.size,0);assert.equal(h.controller.elapsed,elapsed);};
+  freeze(()=>h.toggle.emit('click'));assert.equal(h.toggle.attrs['aria-pressed'],'true');
+  h.toggle.emit('click');h.advance(2);
+  freeze(()=>{h.doc.hidden=true;h.doc.emit('visibilitychange');});
+  h.doc.hidden=false;h.doc.emit('visibilitychange');h.advance(2);
+  freeze(()=>h.overlay(true));h.overlay(false);h.advance(2);
+  h.enter(false);freeze(()=>{});
+  const elapsed=h.controller.elapsed;h.enter();h.advance(1);assert.equal(h.controller.elapsed,elapsed);
+  freeze(()=>h.win.emit('pagehide'));h.win.emit('pageshow');assert.equal(h.frames.size,1);
   h.controller.destroy();
-  assert.equal(h.frames.size, 0);
-  assert.equal(h.canvas.hidden, true);
-  assert.equal(h.root.dataset.heroMode, 'static');
 });
 
-test('mouse changes the drawing while touch leaves scrolling and the drawing untouched', async () => {
-  const mouse = harness(), touch = harness(), idle = harness();
-  await Promise.all([mouse.enter(), touch.enter(), idle.enter()]);
-  mouse.pointer(); touch.pointer(undefined, undefined, 'touch');
-  for (const h of [mouse, touch, idle]) h.advance(60);
-  assert.notDeepEqual(mouse.transforms, idle.transforms);
-  assert.deepEqual(touch.transforms, idle.transforms);
-  for (const h of [mouse, touch, idle]) h.controller.destroy();
+test('reduced motion and an unavailable canvas retain the Rhino model fallback', async () => {
+  const reduced=harness({reduced:true});reduced.enter();
+  assert.equal(reduced.draws,0);assert.equal(reduced.frames.size,0);assert.equal(reduced.controller.state,'reduced');
+  reduced.reduce(false);assert.equal(reduced.controller.state,'running');
+  reduced.advance(60);reduced.reduce(true);assert.equal(reduced.frames.size,0);assert.equal(reduced.canvas.hidden,true);
+  const missing=harness({noContext:true});assert.equal(missing.controller,null);assert.equal(missing.canvas.hidden,true);
+  const svg=await readFile(new URL('../site/assets/hero-rhino-fallback.svg',import.meta.url),'utf8');
+  assert.equal((svg.match(/<path /g)||[]).length,72);
+  const html=await readFile(new URL('../site/index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('assets/hero-rhino-fallback.svg'));assert.ok(!html.includes('assets/hero-line-01.svg'));
+  reduced.controller.destroy();
 });
 
-test('pause, hidden tabs, menus, routes and offscreen hero freeze time and resume without a jump', async () => {
-  const h = harness(); await h.enter(); h.advance(60);
-  const freeze = action => { const elapsed = h.controller.elapsed; action(); h.advance(600); assert.equal(h.frames.size, 0); assert.equal(h.controller.elapsed, elapsed); };
-  freeze(() => h.toggle.emit('click'));
-  assert.equal(h.toggle.attrs['aria-pressed'], 'true');
-  h.toggle.emit('click'); h.advance(2);
-  freeze(() => { h.doc.hidden = true; h.doc.emit('visibilitychange'); });
-  h.doc.hidden = false; h.doc.emit('visibilitychange'); h.advance(2);
-  freeze(() => h.overlay(true));
-  h.overlay(false); h.advance(2);
-  await h.enter(false); freeze(() => {});
-  const elapsed = h.controller.elapsed;
-  await h.enter(); h.advance(1);
-  assert.equal(h.controller.elapsed, elapsed, 'background wall-clock time is not added on resume');
-  assert.equal(h.frames.size, 1);
-  freeze(() => h.win.emit('pagehide'));
-  h.win.emit('pageshow'); assert.equal(h.frames.size, 1);
-  h.controller.destroy();
-});
-
-test('reduced motion and failed image loads retain the real Figma fallback', async () => {
-  const reduced = harness({ reduced: true }); await reduced.enter();
-  assert.equal(reduced.loaded.length, 0);
-  assert.equal(reduced.frames.size, 0);
-  assert.equal(reduced.controller.state, 'reduced');
-  assert.equal(reduced.root.dataset.heroMode, 'static');
-  await reduced.reduce(false); assert.equal(reduced.controller.state, 'running');
-  reduced.advance(60); await reduced.reduce(true);
-  assert.equal(reduced.frames.size, 0); assert.equal(reduced.canvas.hidden, true);
-  const failed = harness({ failLoad: true }); await failed.enter();
-  assert.equal(failed.frames.size, 0); assert.equal(failed.toggle.hidden, true);
-  assert.equal(failed.root.dataset.heroMode, 'static');
-  for (const slice of HERO_SLICES) {
-    const svg = await readFile(new URL('../site' + slice.src, import.meta.url), 'utf8');
-    assert.ok(svg.includes(`width="${slice.width}"`) && svg.includes(`height="${slice.height}"`));
-    assert.ok(svg.includes('<path'));
-  }
-  reduced.controller.destroy(); failed.controller.destroy();
+test('a drawing failure cancels the loop and restores the static Rhino artwork', () => {
+  const h=harness();h.enter();h.advance(10);h.fail();h.advance(10);
+  assert.equal(h.frames.size,0);assert.equal(h.controller.state,'static');assert.equal(h.root.dataset.heroMode,'static');
+  assert.equal(h.canvas.hidden,true);assert.equal(h.toggle.hidden,true);h.controller.destroy();
 });

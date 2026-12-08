@@ -1,9 +1,9 @@
-/* Home interaction 01: the original Figma strokes sit above the white/orange field. */
+/* The Rhino model and its saved Perspective view sit above the MSGSTUDIO field. */
 .hero[data-hero-spin] {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: clamp(640px, calc(100svh - clamp(130px, 12.5vw, 240px)), 960px);
+  min-height: clamp(760px, calc(100svh - clamp(130px, 12.5vw, 240px)), 1040px);
   background: linear-gradient(180deg, var(--paper) 7%, var(--paper) 19%, var(--orange) 82%);
   gap: 28px;
 }
@@ -15,19 +15,20 @@
 .hero[data-hero-spin] .hero-description { margin-top: 0; }
 .hero-spin-fallback {
   position: absolute;
-  inset: 44px 0 180px;
+  inset: 30px 0 145px;
   z-index: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
-  container-type: size;
   overflow: hidden;
   pointer-events: none;
 }
-.hero-spin-static-object { display: block; width: min(172cqw, 148.94cqh); max-width: none; height: auto; aspect-ratio: 1458 / 1276; }
+.hero-spin-static-object { display: block; width: 92%; height: 96%; object-fit: contain; }
 .hero-spin-stage {
   position: absolute;
   z-index: 1;
-  inset: 44px 0 180px;
+  inset: 30px 0 145px;
   overflow: hidden;
   pointer-events: none;
 }
@@ -63,7 +64,7 @@
 }
 .hero-motion-toggle:hover { background: var(--ink); color: var(--orange); }
 @media (max-width: 767px) {
-  .hero[data-hero-spin] { min-height: 650px; gap: 22px; }
+  .hero[data-hero-spin] { min-height: 740px; gap: 22px; }
   .hero-spin-stage { inset: 30px 0 205px; }
   .hero-spin-fallback { inset: 30px 0 205px; }
   .hero[data-hero-spin] .hero-description { gap: 12px; }
