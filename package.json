@@ -1,0 +1,16 @@
+{
+  "name": "msgstudio-official-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "npm --prefix msgstudio-review-site run dev",
+    "build": "npm --prefix msgstudio-review-site run build",
+    "check": "npm --prefix msgstudio-review-site run check",
+    "test": "npm --prefix msgstudio-review-site test",
+    "validate": "npm run build && npm run check && npm test"
+  }
+}

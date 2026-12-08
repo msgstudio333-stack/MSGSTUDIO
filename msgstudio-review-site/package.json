@@ -1,0 +1,15 @@
+{
+  "name": "msgstudio-screen-review",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "node scripts/preview.mjs --live",
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "preview": "node scripts/preview.mjs",
+    "db:generate": "drizzle-kit generate"
+  },
+  "devDependencies": { "drizzle-kit":"0.31.10", "drizzle-orm":"0.45.2" }
+}

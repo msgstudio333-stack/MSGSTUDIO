@@ -1,0 +1,30 @@
+# Dependencies and reproducible build output
+**/node_modules/
+**/.generated/
+**/dist/
+coverage/
+
+# Local runtime data, uploads, credentials and backups
+**/.data/
+**/.env
+**/.env.*
+**/auth.key
+**/*.sqlite
+**/*.sqlite-*
+**/*.db
+**/*.db-*
+**/*.pem
+**/*.key
+**/backups/
+**/uploads/
+
+# Local and archive files
+.DS_Store
+**/.DS_Store
+*.log
+*.tgz
+*.tar.gz
+*.zip
+
+# Historical local-only admin prototype
+/msgstudio-admin-review/

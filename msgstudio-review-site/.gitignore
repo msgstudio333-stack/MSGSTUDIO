@@ -1,0 +1,8 @@
+.env
+.env.*
+*.log
+*.tgz
+*.tar.gz
+node_modules/
+.generated/
+.DS_Store

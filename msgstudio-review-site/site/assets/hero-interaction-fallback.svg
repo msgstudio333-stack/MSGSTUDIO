@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1920" height="1080" viewBox="0 0 1920 1080" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Home interaction 01">
+<rect width="1920" height="1080" fill="white"/>
+<rect id="Rectangle 3" y="133" width="1920" height="947" fill="url(#paint0_linear_0_4)"/>
+<path id="Vector" d="M224 195L1680 540" stroke-width="2" stroke-miterlimit="10" stroke-linecap="round" stroke="black"/>
+<path id="Vector_2" d="M224 540L1680 884" stroke-width="2" stroke-miterlimit="10" stroke-linecap="round" stroke="black"/>
+<path id="Vector_3" d="M224 540L1680 195" stroke-width="2" stroke-miterlimit="10" stroke-linecap="round" stroke="black"/>
+<path id="Vector_4" d="M224 884L1680 539" stroke-width="2" stroke-miterlimit="10" stroke-linecap="round" stroke="black"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_4" x1="960" y1="133" x2="960" y2="1080" gradientUnits="userSpaceOnUse">
+<stop offset="0.1875" stop-color="white"/>
+<stop offset="0.739583" stop-color="#FF7314"/>
+</linearGradient>
+</defs>
+</svg>

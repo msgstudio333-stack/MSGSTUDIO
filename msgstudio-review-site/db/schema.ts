@@ -1,0 +1,11 @@
+import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+export const sessions=sqliteTable('sessions',{hash:text().primaryKey(),expires:integer().notNull()},t=>[index('sessions_expires').on(t.expires)]);
+export const documents=sqliteTable('documents',{id:text().primaryKey(),kind:text().notNull(),data:text().notNull(),published:text(),public_slug:text().generatedAlwaysAs(sql`json_extract(published, '$.slug')`),updated:integer().notNull(),published_at:integer(),version:integer().notNull().default(1),position:integer().notNull(),archived:integer().notNull().default(0)},t=>[uniqueIndex('documents_public_slug').on(t.kind,t.public_slug).where(sql`${t.archived} = 0`)]);
+export const settings=sqliteTable('settings',{key:text().primaryKey(),data:text().notNull(),version:integer().notNull().default(1)});
+export const media=sqliteTable('media',{id:text().primaryKey(),name:text().notNull(),mime:text().notNull(),size:integer().notNull(),created:integer().notNull()});
+export const mfa=sqliteTable('admin_mfa',{id:integer().primaryKey(),secret:text().notNull(),last_step:integer().notNull(),recovery_hashes:text().notNull()});
+export const challenges=sqliteTable('auth_challenges',{hash:text().primaryKey(),purpose:text().notNull(),secret:text(),expires:integer().notNull()});
+export const limits=sqliteTable('auth_limits',{key:text().primaryKey(),count:integer().notNull(),until:integer().notNull()});
+export const events=sqliteTable('auth_events',{id:integer().primaryKey({autoIncrement:true}),event:text().notNull(),created:integer().notNull(),address:text().notNull()});
+export const inquiries=sqliteTable('inquiries',{id:text().primaryKey(),reference:text().notNull(),data:text().notNull(),status:text().notNull().default('new'),created:integer().notNull(),expires:integer().notNull()},t=>[index('inquiries_created').on(t.created),index('inquiries_expires').on(t.expires)]);
