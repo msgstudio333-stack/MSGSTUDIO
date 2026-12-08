@@ -6,6 +6,8 @@
 
 The original CAD and JPG files stay unchanged in this private repository. Only the exported line data and generated SVG fallback are included in the public site build; the CAD source and reference JPG are not deployed.
 
-Each floor's six segments rotate together about its own center. The top floor leads; the remaining floors trail by 0.055 seconds each. The shared base period is 10.5 seconds, with a bounded easing variation. Mouse movement adds a gentle yaw and view tilt. Hidden tabs, offscreen hero, open menus and the pause button suspend animation; reduced motion uses the static Rhino SVG.
+Each floor's six segments rotate together about its own center. The top floor leads; the remaining floors trail by 0.055 seconds each. The shared base period is 6.8 seconds, calibrated from the video reference's roughly 3.4-second half-turn repetition, with a bounded easing variation. Mouse movement adds a gentle yaw and view tilt. Hidden tabs, offscreen hero, open menus and the pause button suspend animation; reduced motion uses the static Rhino SVG.
+
+The hero reserves a normal-flow viewport between its caption and message. Both animated and static artwork are clipped inside that viewport; model fitting uses at most 84% of its width and 90% of its height. The header and hero text have their own layout space. The source movie is not included in the public site.
 
 Edit behavior in `../hero-spin-model.js` and lifecycle in `../hero-spin.js`. Public root files are mirrored into `msgstudio-review-site/site/` by the build. Run `npm run validate` at repository root.

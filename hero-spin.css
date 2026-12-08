@@ -3,7 +3,10 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: clamp(760px, calc(100svh - clamp(130px, 12.5vw, 240px)), 1040px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(300px, 1fr) auto auto;
+  min-height: clamp(680px, calc(100svh - clamp(115px, 12.5vw, 240px)), 960px);
   background: linear-gradient(180deg, var(--paper) 7%, var(--paper) 19%, var(--orange) 82%);
   gap: 28px;
 }
@@ -11,11 +14,21 @@
 .hero[data-hero-spin] > .hero-message,
 .hero[data-hero-spin] > .hero-bottom { position: relative; z-index: 2; }
 .hero[data-hero-spin] .hero-caption { color: var(--ink); }
-.hero[data-hero-spin] .hero-message { margin-top: auto; }
+.hero[data-hero-spin] .hero-message { margin-top: 0; }
 .hero[data-hero-spin] .hero-description { margin-top: 0; }
+.hero-spin-viewport {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: clamp(300px, 44svh, 600px);
+  overflow: hidden;
+  contain: layout paint;
+  isolation: isolate;
+  pointer-events: none;
+}
 .hero-spin-fallback {
   position: absolute;
-  inset: 30px 0 145px;
+  inset: 0;
   z-index: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -24,11 +37,11 @@
   overflow: hidden;
   pointer-events: none;
 }
-.hero-spin-static-object { display: block; width: 92%; height: 96%; object-fit: contain; }
+.hero-spin-static-object { display: block; width: 84%; height: 90%; object-fit: contain; }
 .hero-spin-stage {
   position: absolute;
   z-index: 1;
-  inset: 30px 0 145px;
+  inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
@@ -64,9 +77,8 @@
 }
 .hero-motion-toggle:hover { background: var(--ink); color: var(--orange); }
 @media (max-width: 767px) {
-  .hero[data-hero-spin] { min-height: 740px; gap: 22px; }
-  .hero-spin-stage { inset: 30px 0 205px; }
-  .hero-spin-fallback { inset: 30px 0 205px; }
+  .hero[data-hero-spin] { min-height: 620px; gap: 18px; }
+  .hero-spin-viewport { min-height: clamp(300px, 43svh, 500px); }
   .hero[data-hero-spin] .hero-description { gap: 12px; }
   .hero-bottom-right > span { display: none; }
 }

@@ -71,13 +71,13 @@ test('the Rhino source supplies one structure with 12 original floors and 72 ori
 
 test('12 floors rotate about their own vertical centers without changing line lengths or floor spacing', () => {
   const profiles=createLayerProfiles();
-  assert.equal(HERO_ROTATION_SECONDS,10.5);
+  assert.equal(HERO_ROTATION_SECONDS,6.8);
   assert.equal(new Set(profiles.map(p=>p.delay)).size,12);
   for(const seconds of [0,.3,1,5,30,120,86400]) {
     const angles=profiles.map(p=>rotationAt(p,seconds));
     assert.ok(Math.max(...angles)-Math.min(...angles)<1, 'the phase spread stays bounded over a full day');
     for(const p of profiles) {
-      if(seconds>1) assert.ok(Math.abs(rotationAt(p,seconds+10.5)-rotationAt(p,seconds)-Math.PI*2)<1e-9);
+      if(seconds>1) assert.ok(Math.abs(rotationAt(p,seconds+HERO_ROTATION_SECONDS)-rotationAt(p,seconds)-Math.PI*2)<1e-9);
       const frame=layerFrame(p,seconds,{x:1,y:-1});
       for(let i=0;i<6;i++) {
         const [a,b]=frame.segments[i], [sourceA,sourceB]=p.segments[i];
@@ -106,11 +106,11 @@ test('all projected strokes remain visible through complete turns and pointer ex
     assert.ok(layout.pixelWidth*layout.pixelHeight<=3000000);
     assert.ok(layout.ratio<=1.5);
     for(let step=0;step<=32;step++) for(const x of [-1,0,1]) for(const y of [-1,0,1]) {
-      const lines=projectedSegments(profiles.map(p=>layerFrame(p,step*10.5/32,{x,y})),layout);
+      const lines=projectedSegments(profiles.map(p=>layerFrame(p,step*HERO_ROTATION_SECONDS/32,{x,y})),layout);
       assert.equal(lines.length,72);
       for(const line of lines) for(const p of [line.a,line.b]) {
-        assert.ok(p.x>=0&&p.x<=width,`horizontal clipping at ${width}px`);
-        assert.ok(p.y>=0&&p.y<=height,`vertical clipping at ${height}px`);
+        assert.ok(p.x>=width*.08&&p.x<=width*.92,`artwork exceeds its horizontal safe area at ${width}px`);
+        assert.ok(p.y>=height*.05&&p.y<=height*.95,`artwork exceeds its vertical safe area at ${height}px`);
       }
     }
   }

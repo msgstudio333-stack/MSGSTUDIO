@@ -5,7 +5,10 @@ export const HERO_LAYER_COUNT = RHINO_MODEL.layers.length;
 export const HERO_OBJECT_COUNT = 1;
 export const HERO_LINE_COUNT = RHINO_MODEL.curves;
 export const HERO_FRAME_MS = 1000 / 30;
-export const HERO_ROTATION_SECONDS = 10.5;
+// The video repeats a half-turn motif in about 3.4 seconds.
+export const HERO_ROTATION_SECONDS = 6.8;
+export const HERO_WIDTH_FILL = .84;
+export const HERO_HEIGHT_FILL = .9;
 const TAU = Math.PI * 2;
 const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0);
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -65,7 +68,7 @@ export function canvasLayout(width, height, devicePixelRatio = 1) {
     width, height, ratio,
     pixelWidth: Math.max(1, Math.floor(width * ratio)),
     pixelHeight: Math.max(1, Math.floor(height * ratio)),
-    scale: Math.min(width * .92 / HERO_VIEW_SIZE.width, height * .96 / HERO_VIEW_SIZE.height)
+    scale: Math.min(width * HERO_WIDTH_FILL / HERO_VIEW_SIZE.width, height * HERO_HEIGHT_FILL / HERO_VIEW_SIZE.height)
   };
 }
 
