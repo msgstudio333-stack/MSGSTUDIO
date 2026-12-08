@@ -1,0 +1,76 @@
+/* Home interaction 01: the original Figma strokes sit above the white/orange field. */
+.hero[data-hero-spin] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(640px, calc(100svh - clamp(130px, 12.5vw, 240px)), 960px);
+  background: linear-gradient(180deg, var(--paper) 7%, var(--paper) 19%, var(--orange) 82%);
+  gap: 28px;
+}
+.hero[data-hero-spin] > .hero-caption,
+.hero[data-hero-spin] > .hero-message,
+.hero[data-hero-spin] > .hero-bottom { position: relative; z-index: 2; }
+.hero[data-hero-spin] .hero-caption { color: var(--ink); }
+.hero[data-hero-spin] .hero-message { margin-top: auto; }
+.hero[data-hero-spin] .hero-description { margin-top: 0; }
+.hero-spin-fallback {
+  position: absolute;
+  inset: 44px 0 180px;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hero-spin-static-object { display: block; width: min(172cqw, 148.94cqh); max-width: none; height: auto; aspect-ratio: 1458 / 1276; }
+.hero-spin-stage {
+  position: absolute;
+  z-index: 1;
+  inset: 44px 0 180px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hero-spin-canvas { display: block; width: 100%; height: 100%; }
+.hero[data-hero-mode="animated"] .hero-spin-fallback { visibility: hidden; }
+.hero-bottom-right { display: flex; align-items: center; gap: 24px; }
+.hero-motion-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.hero-motion-toggle::before {
+  content: "";
+  width: 3px;
+  height: 13px;
+  background: currentColor;
+  box-shadow: 6px 0 currentColor;
+  transform: translateX(-3px);
+}
+.hero-motion-toggle[aria-pressed="true"]::before {
+  width: 0;
+  height: 0;
+  background: none;
+  box-shadow: none;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 10px solid currentColor;
+  transform: translateX(2px);
+}
+.hero-motion-toggle:hover { background: var(--ink); color: var(--orange); }
+@media (max-width: 767px) {
+  .hero[data-hero-spin] { min-height: 650px; gap: 22px; }
+  .hero-spin-stage { inset: 30px 0 205px; }
+  .hero-spin-fallback { inset: 30px 0 205px; }
+  .hero[data-hero-spin] .hero-description { gap: 12px; }
+  .hero-bottom-right > span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero[data-hero-spin] .hero-spin-canvas,
+  .hero[data-hero-spin] .hero-motion-toggle { display: none; }
+  .hero[data-hero-spin] .hero-spin-fallback { visibility: visible; }
+}

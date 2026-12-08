@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="배우고, 보고, 공감하며 나누는 MSGSTUDIO의 생각. 교육, 유튜브 콘텐츠, 인스타툰으로 만나는 Tasty Content입니다." />
+    <meta name="theme-color" content="#ff7314" />
+    <title>Tasty Content — MSGSTUDIO</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/tasty-content.css" />
+    <link rel="stylesheet" href="/cursor.css" />
+    <link rel="stylesheet" href="/menu.css" />
+    <script src="/menu.js" defer></script>
+    <script src="/tasty-content.js" defer></script>
+    <script src="/cursor.js" defer></script>
+  </head>
+  <body class="studio-content">
+    <a class="skip-link" href="#content-main">본문으로 바로가기</a>
+    <header class="content-header">
+      <a class="content-wordmark" href="/#home" aria-label="MSGSTUDIO 홈"><img src="/assets/logo-home.svg" width="190" height="103" alt="Modern Super Graphic Studio" /></a>
+      <a class="content-page-name" href="#content-top">MSGSTUDIO <span>TASTY CONTENT</span></a>
+      <button class="menu-button" type="button" aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false"><span>MENU</span><span class="menu-lines" aria-hidden="true"></span></button>
+    </header>
+    <dialog class="site-menu" id="site-menu" aria-labelledby="menu-title">
+      <div class="menu-top"><a class="brand-tag" href="/#home">TASTY<br />EVERYTHING</a><button class="menu-close" type="button" aria-label="메뉴 닫기"><span class="menu-lines" aria-hidden="true"></span></button></div>
+      <h2 class="sr-only" id="menu-title">전체 메뉴</h2>
+      <nav class="menu-nav" aria-label="전체 메뉴">
+        <div class="menu-item"><a class="menu-link" href="/about/"><span class="menu-magnet"><span class="menu-mask"><span class="menu-label">About</span></span></span></a></div>
+        <div class="menu-item" data-menu-group="design">
+          <div class="menu-primary"><a class="menu-link" href="/#design"><span class="menu-magnet"><span class="menu-mask"><span class="menu-label">Tasty Design</span></span></span></a><button class="menu-submenu-toggle" type="button" aria-controls="submenu-design" aria-expanded="false" aria-label="Tasty Design 하위 메뉴"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></button></div>
+          <div class="menu-submenu-shell" id="submenu-design" inert aria-hidden="true"><ul class="menu-submenu" aria-label="Tasty Design 하위 메뉴"><li><a href="/#design?category=BX">BX</a></li><li><a href="/#design?category=UX">UX</a></li><li><a href="/#design?category=Web">Web</a></li><li><a href="/#design?category=CIP">CIP</a></li><li><a href="/#design?category=Video">Video</a></li><li><a href="/#design?category=Package">Package</a></li></ul></div>
+        </div>
+        <div class="menu-item" data-menu-group="content">
+          <div class="menu-primary"><a class="menu-link" href="/content/" aria-current="page"><span class="menu-magnet"><span class="menu-mask"><span class="menu-label">Tasty Content</span></span></span></a><button class="menu-submenu-toggle" type="button" aria-controls="submenu-content" aria-expanded="false" aria-label="Tasty Content 하위 메뉴"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></button></div>
+          <div class="menu-submenu-shell" id="submenu-content" inert aria-hidden="true"><ul class="menu-submenu" aria-label="Tasty Content 하위 메뉴"><li><a href="/content/#blackfrog">blackfrog</a></li><li><a href="/content/#hbdb">HBDB</a></li><li><a href="/content/#pathrater">pathrater</a></li><li><a href="/content/#thanksssketch">Thanksssketch</a></li></ul></div>
+        </div>
+        <div class="menu-item" data-menu-group="goods">
+          <div class="menu-primary"><a class="menu-link" href="/goods/"><span class="menu-magnet"><span class="menu-mask"><span class="menu-label">Tasty Goods</span></span></span></a><button class="menu-submenu-toggle" type="button" aria-controls="submenu-goods" aria-expanded="false" aria-label="Tasty Goods 하위 메뉴"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></button></div>
+          <div class="menu-submenu-shell" id="submenu-goods" inert aria-hidden="true"><ul class="menu-submenu" aria-label="Tasty Goods 하위 메뉴"><li><a href="/goods/#goods-coming-soon">Tasty coming soon</a></li></ul></div>
+        </div>
+        <div class="menu-item" data-menu-group="news"><div class="menu-primary"><a class="menu-link" href="/news/"><span class="menu-magnet"><span class="menu-mask"><span class="menu-label">News</span></span></span></a><button class="menu-submenu-toggle" type="button" aria-controls="submenu-news" aria-expanded="false" aria-label="News 하위 메뉴"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></button></div><div class="menu-submenu-shell" id="submenu-news" inert aria-hidden="true"><ul class="menu-submenu" aria-label="News 하위 메뉴"><li><a href="/news/">전체 소식</a></li><li><a href="/news/?category=Studio">스튜디오</a></li><li><a href="/news/?category=Design">디자인</a></li><li><a href="/news/?category=Content">콘텐츠</a></li><li><a href="/news/?category=Goods">굿즈</a></li></ul></div></div>
+      </nav>
+      <p class="menu-caption">MSGSTUDIO / TASTY EVERYTHING</p>
+    </dialog>
+
+    <main id="content-main">
+      <section class="content-hero content-pad" id="content-top" aria-labelledby="content-title">
+        <div class="content-kicker"><span>OUR THOUGHTS, IN EVERY FORM.</span><span>ONLINE ↔ OFFLINE</span></div>
+        <div class="content-hero-grid">
+          <div class="content-hero-copy"><h1 id="content-title">Tasty<br />Content<span>.</span></h1><p>우리의 생각에, 당신의 일상을 더해.<br />배우고 보고 공감하는 모든 순간을 만듭니다.</p></div>
+          <div class="content-hero-art" aria-label="생각을 나누는 맛. Learn, Watch, Connect."><span class="content-art-caption">A LITTLE SENSE.<br />A DIFFERENT TASTE.</span><span class="content-art-title">생각을<br />나누는<br /><em>맛.</em></span><span class="content-art-asterisk" aria-hidden="true">✳</span><div class="content-art-tags"><span>LEARN</span><span>WATCH</span><span>CONNECT ↗</span></div></div>
+        </div>
+        <nav class="content-jump" aria-label="콘텐츠 페이지 바로가기"><a href="#content-library"><span>01 / EXPLORE</span><strong>콘텐츠 둘러보기</strong><b aria-hidden="true">↘</b></a><a href="#content-series"><span>02 / OUR SERIES</span><strong>우리만의 이야기</strong><b aria-hidden="true">↘</b></a><a href="#content-together"><span>03 / WITH YOU</span><strong>함께 나누기</strong><b aria-hidden="true">↘</b></a></nav>
+      </section>
+
+      <section class="content-philosophy content-pad" aria-labelledby="content-philosophy-title">
+        <div class="content-kicker"><span>THE WAY WE CREATE</span><span>TASTY EVERYTHING.</span></div>
+        <div class="content-philosophy-grid"><h2 id="content-philosophy-title" data-content-reveal>좋은 이야기는,<br />화면 밖에서도<br /><span>계속됩니다.</span></h2><div class="content-philosophy-copy"><p>우리가 디자인하는 것은 보이는 결과물만이 아닙니다. 일상을 관찰하는 시선, 스스로 만들어보는 경험, 누군가와 나누고 싶은 생각까지.</p><p>로컬과 작은 브랜드에서 발견한 가능성을 교육과 영상, 그림으로 풀어냅니다. 어렵게 설명하기보다 쉽게 공감하고, 혼자 알기보다 함께 나눌 수 있도록.</p><ol><li><span>01</span><strong>가까이에서 발견하기</strong><p>사람과 브랜드, 일상의 작은 장면에서 시작합니다.</p></li><li><span>02</span><strong>우리의 감각으로 풀어내기</strong><p>배움과 재미를 담아, 가장 어울리는 형식을 찾습니다.</p></li><li><span>03</span><strong>일상으로 이어가기</strong><p>보고 난 뒤에도 생각과 행동으로 남는 이야기를 만듭니다.</p></li></ol></div></div>
+      </section>
+
+      <section class="content-library content-pad" id="content-library" aria-labelledby="content-library-title">
+        <div class="content-kicker"><span>01 / EXPLORE CONTENT</span><span>DIFFERENT FORM, SAME SENSE.</span></div>
+        <div class="content-section-heading"><h2 id="content-library-title" data-content-reveal>Learn. Watch.<br /><em>Connect.</em></h2><p>생각은 같아도, 전하는 방식은 다르게.<br />MSGSTUDIO의 콘텐츠가 만나는 세 가지 형태입니다.</p></div>
+        <div class="content-filters" role="group" aria-label="콘텐츠 형식 선택" hidden><button type="button" data-content-filter="all" aria-pressed="true">All</button><button type="button" data-content-filter="education" aria-pressed="false">교육</button><button type="button" data-content-filter="youtube" aria-pressed="false">YouTube</button><button type="button" data-content-filter="instatoon" aria-pressed="false">인스타툰</button></div>
+        <p class="sr-only" data-content-status role="status" aria-live="polite" aria-atomic="true"></p>
+        <div class="content-format-grid">
+          <article class="content-format" data-content-kind="education"><div class="content-cover"><img src="/assets/content-learn.svg" width="800" height="920" alt="Learn by doing. 직접 만들어보는 배움을 표현한 그래픽 커버" loading="lazy" /><span class="content-cover-tag">ONLINE + OFFLINE</span></div><div class="content-format-meta"><span>01 / EDUCATION</span><span>배우다 ↗</span></div><h3>만들어보면,<br />다르게 보이니까.</h3><p>디자인의 이유를 이해하고 손으로 직접 시도하는 시간. 일상과 브랜드를 새롭게 바라보는 배움의 경험을 생각합니다.</p><details class="content-plan"><summary>교육 구성 살펴보기 <span aria-hidden="true">＋</span></summary><div><span class="content-draft">교육 기획안</span><h4>작은 브랜드를 위한 디자인 레시피</h4><p>브랜드 관찰 → 아이디어 정리 → 시각화 → 함께 피드백하기. 온라인에서 생각을 익히고 오프라인 워크숍에서 직접 풀어보는 구성을 제안합니다.</p><a href="/contact/inquiry/">교육·워크숍 문의 <span aria-hidden="true">↗</span></a></div></details></article>
+          <article class="content-format" data-content-kind="youtube"><div class="content-cover"><img src="/assets/content-watch.svg" width="800" height="920" alt="Behind the sense. 생각이 만들어지는 과정을 담은 영상 그래픽 커버" loading="lazy" /><span class="content-cover-tag">YOUTUBE / VIDEO</span></div><div class="content-format-meta"><span>02 / YOUTUBE</span><span>보다 ↗</span></div><h3>결과보다 궁금한,<br />그 사이의 이야기.</h3><p>아이디어가 시작된 순간부터 선택의 이유까지. 완성된 장면 너머, 디자인과 콘텐츠를 만드는 사람의 시선을 담습니다.</p><details class="content-plan"><summary>영상의 방향 살펴보기 <span aria-hidden="true">＋</span></summary><div><span class="content-draft">영상 기획안</span><h4>이 디자인은 왜 이렇게 만들었을까?</h4><p>작은 브랜드의 고민, 작업 중의 실험, 크리에이터의 대화를 짧은 이야기로 엮습니다. 결과물을 소개하는 데서 한 걸음 더 들어가 과정을 함께 보는 콘텐츠입니다.</p><a href="/contact/inquiry/">영상 콘텐츠 협업 문의 <span aria-hidden="true">↗</span></a></div></details></article>
+          <article class="content-format" data-content-kind="instatoon"><div class="content-cover"><img src="/assets/content-connect.svg" width="800" height="920" alt="A little relatable. 일상의 공감을 네 컷으로 나누는 인스타툰 그래픽 커버" loading="lazy" /><span class="content-cover-tag">INSTAGRAM / COMICS</span></div><div class="content-format-meta"><span>03 / INSTATOON</span><span>공감하다 ↗</span></div><h3>작은 한 컷이,<br />오래 남을 때.</h3><p>일하다 문득 든 생각, 그냥 지나치기 아쉬운 장면. 가벼운 그림과 짧은 문장으로 일상 속의 공감을 이어갑니다.</p><details class="content-plan"><summary>이야기의 방향 살펴보기 <span aria-hidden="true">＋</span></summary><div><span class="content-draft">인스타툰 기획안</span><h4>오늘도, 만드는 사람의 하루</h4><p>관찰하고 고민하고 다시 시도하는 순간을 몇 컷의 이야기로 풀어냅니다. 스크롤을 멈추게 하는 재미와 보고 난 뒤 남는 작은 생각을 함께 담고자 합니다.</p><a href="/contact/inquiry/">인스타툰·브랜드 협업 문의 <span aria-hidden="true">↗</span></a></div></details></article>
+        </div>
+        <p class="content-publishing-note">지금은 콘텐츠의 방향을 소개하고 있습니다. 커버는 기획 이미지이며, 실제 교육 일정·발행 콘텐츠·채널 링크는 준비 중입니다.</p>
+      </section>
+
+      <section class="content-series content-pad" id="content-series" aria-labelledby="content-series-title">
+        <div class="content-kicker"><span>02 / OUR SERIES</span><span>ONE STUDIO. MANY VOICES.</span></div>
+        <div class="content-section-heading"><h2 id="content-series-title" data-content-reveal>Same studio.<br /><em>Different stories.</em></h2><p>서로 다른 이름으로 쌓아갈, 우리만의 콘텐츠.<br />각 시리즈의 소개는 함께 다듬어갈 초안입니다.</p></div>
+        <div class="content-series-list">
+          <details class="content-series-item" id="blackfrog"><summary><span class="content-series-number">01</span><h3>blackfrog</h3><span class="content-series-state">SERIES IN THE MAKING</span><span class="content-series-plus" aria-hidden="true">＋</span></summary><div class="content-series-body"><div class="content-series-mark" aria-hidden="true">b<span>↗</span></div><div><span class="content-draft">시리즈 소개 초안</span><h4>익숙한 장면에,<br />조금 다른 질문.</h4><p>일상에서 발견한 작은 호기심을 출발점으로 삼습니다. 당연하게 지나친 장면을 다시 보고, 우리만의 시선으로 이야기해볼 시리즈입니다.</p><a href="#content-library">콘텐츠의 세 가지 형태 보기 <span aria-hidden="true">↗</span></a></div></div></details>
+          <details class="content-series-item" id="hbdb"><summary><span class="content-series-number">02</span><h3>HBDB</h3><span class="content-series-state">SERIES IN THE MAKING</span><span class="content-series-plus" aria-hidden="true">＋</span></summary><div class="content-series-body"><div class="content-series-mark" aria-hidden="true">H<span>＋</span></div><div><span class="content-draft">시리즈 소개 초안</span><h4>각자의 생각이 만나,<br />더 흥미로운 조합.</h4><p>서로 다른 취향과 관점을 한자리에 놓아봅니다. 혼자서는 떠올리지 못한 이야기를 대화와 실험으로 이어가고자 합니다.</p><a href="#content-together">함께 이야기 나누기 <span aria-hidden="true">↗</span></a></div></div></details>
+          <details class="content-series-item" id="pathrater"><summary><span class="content-series-number">03</span><h3>pathrater</h3><span class="content-series-state">SERIES IN THE MAKING</span><span class="content-series-plus" aria-hidden="true">＋</span></summary><div class="content-series-body"><div class="content-series-mark" aria-hidden="true">p<span>→</span></div><div><span class="content-draft">시리즈 소개 초안</span><h4>정해진 답보다,<br />찾아가는 과정.</h4><p>무언가를 배우고 만들어가는 길에서 발견한 선택과 시도를 기록합니다. 완성까지의 과정도 나눌 가치가 있다는 생각을 담아봅니다.</p><a href="#content-library">배움과 제작의 이야기 보기 <span aria-hidden="true">↗</span></a></div></div></details>
+          <details class="content-series-item" id="thanksssketch"><summary><span class="content-series-number">04</span><h3>Thanksssketch</h3><span class="content-series-state">SERIES IN THE MAKING</span><span class="content-series-plus" aria-hidden="true">＋</span></summary><div class="content-series-body"><div class="content-series-mark" aria-hidden="true">t<span>✳</span></div><div><span class="content-draft">시리즈 소개 초안</span><h4>지나가는 순간을,<br />기억할 수 있도록.</h4><p>사소하지만 고마운 장면, 말로 다 하기 어려운 마음을 선과 문장으로 남깁니다. 일상의 작은 발견을 함께 나누는 이야기를 준비합니다.</p><a href="#content-library">그림으로 나누는 이야기 보기 <span aria-hidden="true">↗</span></a></div></div></details>
+        </div>
+      </section>
+
+      <section class="content-together content-pad" id="content-together" aria-labelledby="content-together-title">
+        <div class="content-kicker"><span>03 / WITH YOU</span><span>LET’S MAKE SOMETHING TASTY.</span></div>
+        <div class="content-together-grid"><h2 id="content-together-title" data-content-reveal>좋은 생각은<br /><em>나눌수록 맛있다.</em></h2><div><p>함께 배워보고 싶은 주제,<br />새롭게 전하고 싶은 브랜드 이야기,<br />우리의 시선이 필요한 콘텐츠가 있나요?</p><a class="content-contact-link" href="/contact/inquiry/">교육·콘텐츠 협업 문의 <span aria-hidden="true">↗</span></a><a class="content-contact-info" href="/contact/">문의 안내 먼저 보기 ↗</a></div></div>
+        <div class="content-together-bottom"><span>교육 · 워크숍 · 영상 · 인스타툰</span><span>ON SCREEN. IN REAL LIFE.</span></div>
+      </section>
+    </main>
+    <footer class="footer page-pad"><div class="footer-content"><div class="footer-main"><a href="/#home" class="brand-tag">TASTY<br />EVERYTHING</a><p>© <span data-year>2026</span> MSGSTUDIO</p></div><ul class="footer-social" aria-label="소셜 채널"><li><span data-social="behance">Behance</span></li><li><span data-social="blog">Blog</span></li><li><span data-social="instagram">Instagram</span></li><li><span data-social="notion">Notion</span></li></ul></div><div class="footer-access"><span>MSGSTUDIO / STUDIO ACCESS</span><a class="footer-admin" href="/admin/">관리자 로그인 <span aria-hidden="true">↗</span></a></div></footer>
+  </body>
+</html>
