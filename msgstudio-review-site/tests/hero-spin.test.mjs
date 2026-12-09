@@ -71,11 +71,12 @@ test('the Rhino source supplies one structure with 12 original floors and 72 ori
 
 test('12 floors rotate about their own vertical centers without changing line lengths or floor spacing', () => {
   const profiles=createLayerProfiles();
-  assert.equal(HERO_ROTATION_SECONDS,6.8);
+  assert.equal(HERO_ROTATION_SECONDS,3);
+  const maxPhaseSpread=Math.max(...profiles.map(p=>p.delay))*Math.PI*2/HERO_ROTATION_SECONDS+.32;
   assert.equal(new Set(profiles.map(p=>p.delay)).size,12);
   for(const seconds of [0,.3,1,5,30,120,86400]) {
     const angles=profiles.map(p=>rotationAt(p,seconds));
-    assert.ok(Math.max(...angles)-Math.min(...angles)<1, 'the phase spread stays bounded over a full day');
+    assert.ok(Math.max(...angles)-Math.min(...angles)<maxPhaseSpread, 'the phase spread stays bounded over a full day');
     for(const p of profiles) {
       if(seconds>1) assert.ok(Math.abs(rotationAt(p,seconds+HERO_ROTATION_SECONDS)-rotationAt(p,seconds)-Math.PI*2)<1e-9);
       const frame=layerFrame(p,seconds,{x:1,y:-1});
@@ -85,6 +86,21 @@ test('12 floors rotate about their own vertical centers without changing line le
         assert.equal(a[2],p.height);assert.equal(b[2],p.height);
       }
     }
+  }
+});
+
+test('mouse extremes add 90-degree yaw and 30-degree tilt with clamped overshoot', () => {
+  const profile=createLayerProfiles().at(-1);
+  for(const direction of [-1,1]) {
+    const frame=layerFrame(profile,0,{x:direction,y:direction});
+    const angle=direction*Math.PI/2;
+    const [rawX,rawY]=profile.segments[0][0];
+    const x=rawX-RHINO_MODEL.center[0], y=rawY-RHINO_MODEL.center[1];
+    const [actualX,actualY]=frame.segments[0][0];
+    assert.ok(Math.abs(actualX-(x*Math.cos(angle)-y*Math.sin(angle)))<1e-9);
+    assert.ok(Math.abs(actualY-(x*Math.sin(angle)+y*Math.cos(angle)))<1e-9);
+    assert.ok(Math.abs(frame.tilt-direction*Math.PI/6)<1e-12);
+    assert.deepEqual(layerFrame(profile,0,{x:direction*10,y:direction*10}),frame);
   }
 });
 
