@@ -115,18 +115,23 @@ test('the original Perspective camera is orthonormal and preserves the reference
   assert.ok(p.x<0&&p.y>0, 'the lower-left source corner stays below and left of the center');
 });
 
-test('all projected strokes remain visible through complete turns and pointer extremes on desktop and mobile', () => {
+test('height-led framing fills the hero while width changes preserve zoom and allow cropping', () => {
   const profiles=createLayerProfiles();
-  for(const [width,height] of [[320,505],[390,505],[1440,585],[2560,865]]) {
+  for(const [width,height] of [[320,505],[390,650],[1440,720],[2560,1100]]) {
     const layout=canvasLayout(width,height,3);
     assert.ok(layout.pixelWidth*layout.pixelHeight<=3000000);
     assert.ok(layout.ratio<=1.5);
+    assert.equal(layout.scale,canvasLayout(width*2,height,3).scale,'narrow screens must not shrink the model');
     for(let step=0;step<=32;step++) for(const x of [-1,0,1]) for(const y of [-1,0,1]) {
       const lines=projectedSegments(profiles.map(p=>layerFrame(p,step*HERO_ROTATION_SECONDS/32,{x,y})),layout);
       assert.equal(lines.length,72);
-      for(const line of lines) for(const p of [line.a,line.b]) {
-        assert.ok(p.x>=width*.08&&p.x<=width*.92,`artwork exceeds its horizontal safe area at ${width}px`);
-        assert.ok(p.y>=height*.05&&p.y<=height*.95,`artwork exceeds its vertical safe area at ${height}px`);
+      const points=lines.flatMap(line=>[line.a,line.b]);
+      for(const p of points) assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y));
+      if(x===0&&y===0) {
+        const ys=points.map(p=>p.y), min=Math.min(...ys), max=Math.max(...ys);
+        assert.ok(max-min>=height,'the idle-pointer model fills the vertical frame throughout a turn');
+        assert.ok(max-min<height*1.3,'cropping stays modest throughout an automatic turn');
+        assert.ok(min<0||max>height,'oversize artwork is intentionally cropped by the viewport');
       }
     }
   }

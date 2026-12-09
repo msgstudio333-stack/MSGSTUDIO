@@ -9,8 +9,8 @@ export const HERO_FRAME_MS = 1000 / 30;
 export const HERO_ROTATION_SECONDS = 3;
 export const HERO_POINTER_YAW = Math.PI / 2;
 export const HERO_POINTER_TILT = Math.PI / 6;
-export const HERO_WIDTH_FILL = .84;
-export const HERO_HEIGHT_FILL = .9;
+// Height drives the framing; the hero viewport crops oversize artwork.
+export const HERO_HEIGHT_FILL = 1.2;
 const TAU = Math.PI * 2;
 const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0);
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -56,7 +56,7 @@ export function projectPoint(point, tilt = 0) {
   return { x: horizontal * perspective, y: -y * perspective, depth: z };
 }
 
-// A rotation-invariant envelope keeps all 12 floors visible throughout a turn.
+// A fixed envelope keeps zoom steady while the viewport clips oversize strokes.
 const radius = Math.max(...RHINO_MODEL.layers.flatMap(layer => layer.segments.flatMap(segment => segment.map(([x, y]) => Math.hypot(x - RHINO_MODEL.center[0], y - RHINO_MODEL.center[1])))));
 const halfHeight = (RHINO_MODEL.bounds.max[2] - RHINO_MODEL.bounds.min[2]) / 2;
 const maxTilt = HERO_POINTER_TILT;
@@ -70,7 +70,7 @@ export function canvasLayout(width, height, devicePixelRatio = 1) {
     width, height, ratio,
     pixelWidth: Math.max(1, Math.floor(width * ratio)),
     pixelHeight: Math.max(1, Math.floor(height * ratio)),
-    scale: Math.min(width * HERO_WIDTH_FILL / HERO_VIEW_SIZE.width, height * HERO_HEIGHT_FILL / HERO_VIEW_SIZE.height)
+    scale: height * HERO_HEIGHT_FILL / HERO_VIEW_SIZE.height
   };
 }
 

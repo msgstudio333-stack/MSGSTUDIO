@@ -1,26 +1,21 @@
-/* The Rhino model and its saved Perspective view sit above the MSGSTUDIO field. */
-.hero[data-hero-spin] {
+/* The hero is a dedicated full-height frame; oversized Rhino artwork clips here. */
+.hero--model[data-hero-spin] {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(300px, 1fr) auto auto;
-  min-height: clamp(680px, calc(100svh - clamp(115px, 12.5vw, 240px)), 960px);
+  display: block;
+  height: max(480px, calc(100svh - clamp(115px, 12.5vw, 240px)));
+  min-height: 0;
+  padding: 0;
+  gap: 0;
   background: linear-gradient(180deg, var(--paper) 7%, var(--paper) 19%, var(--orange) 82%);
-  gap: 28px;
 }
-.hero[data-hero-spin] > .hero-caption,
-.hero[data-hero-spin] > .hero-message,
-.hero[data-hero-spin] > .hero-bottom { position: relative; z-index: 2; }
-.hero[data-hero-spin] .hero-caption { color: var(--ink); }
-.hero[data-hero-spin] .hero-message { margin-top: 0; }
-.hero[data-hero-spin] .hero-description { margin-top: 0; }
 .hero-spin-viewport {
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: 100%;
+  height: 100%;
   min-width: 0;
-  min-height: clamp(300px, 44svh, 600px);
   overflow: hidden;
   contain: layout paint;
   isolation: isolate;
@@ -37,7 +32,13 @@
   overflow: hidden;
   pointer-events: none;
 }
-.hero-spin-static-object { display: block; width: 84%; height: 90%; object-fit: contain; }
+.hero-spin-static-object {
+  display: block;
+  width: auto;
+  height: 120%;
+  max-width: none;
+  object-fit: contain;
+}
 .hero-spin-stage {
   position: absolute;
   z-index: 1;
@@ -47,15 +48,19 @@
 }
 .hero-spin-canvas { display: block; width: 100%; height: 100%; }
 .hero[data-hero-mode="animated"] .hero-spin-fallback { visibility: hidden; }
-.hero-bottom-right { display: flex; align-items: center; gap: 24px; }
 .hero-motion-toggle {
+  position: absolute;
+  z-index: 2;
+  right: var(--gutter);
+  bottom: max(24px, env(safe-area-inset-bottom));
   display: grid;
   place-items: center;
-  flex: 0 0 44px;
   width: 44px;
   height: 44px;
   border: 1px solid currentColor;
   border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
 }
 .hero-motion-toggle::before {
   content: "";
@@ -77,10 +82,7 @@
 }
 .hero-motion-toggle:hover { background: var(--ink); color: var(--orange); }
 @media (max-width: 767px) {
-  .hero[data-hero-spin] { min-height: 620px; gap: 18px; }
-  .hero-spin-viewport { min-height: clamp(300px, 43svh, 500px); }
-  .hero[data-hero-spin] .hero-description { gap: 12px; }
-  .hero-bottom-right > span { display: none; }
+  .hero--model[data-hero-spin] { height: max(420px, calc(100svh - 130px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero[data-hero-spin] .hero-spin-canvas,
