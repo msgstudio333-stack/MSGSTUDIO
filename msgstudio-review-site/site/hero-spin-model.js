@@ -8,7 +8,8 @@ export const HERO_FRAME_MS = 1000 / 30;
 // One full automatic turn every three seconds; pointer limits are center-relative.
 export const HERO_ROTATION_SECONDS = 3;
 export const HERO_POINTER_YAW = Math.PI / 2;
-export const HERO_POINTER_TILT = Math.PI / 6;
+// The lower half of the hero maps from upright (center) to a full forward flip.
+export const HERO_POINTER_TILT = Math.PI;
 // Height drives the framing; the hero viewport crops oversize artwork.
 export const HERO_HEIGHT_FILL = 1.2;
 const TAU = Math.PI * 2;
@@ -44,7 +45,7 @@ export function layerFrame(profile, seconds, pointer = { x: 0, y: 0 }) {
     const x = rawX - RHINO_MODEL.center[0], y = rawY - RHINO_MODEL.center[1];
     return [x * cosine - y * sine, x * sine + y * cosine, profile.height];
   }));
-  return { profile, segments, tilt: clamp(pointer.y, -1, 1) * HERO_POINTER_TILT };
+  return { profile, segments, tilt: clamp(pointer.y, 0, 1) * HERO_POINTER_TILT };
 }
 
 export function projectPoint(point, tilt = 0) {
@@ -59,8 +60,8 @@ export function projectPoint(point, tilt = 0) {
 // A fixed envelope keeps zoom steady while the viewport clips oversize strokes.
 const radius = Math.max(...RHINO_MODEL.layers.flatMap(layer => layer.segments.flatMap(segment => segment.map(([x, y]) => Math.hypot(x - RHINO_MODEL.center[0], y - RHINO_MODEL.center[1])))));
 const halfHeight = (RHINO_MODEL.bounds.max[2] - RHINO_MODEL.bounds.min[2]) / 2;
-const maxTilt = HERO_POINTER_TILT;
-const maxDepth = radius + halfHeight * (Math.abs(RHINO_MODEL.camera.towardViewer[2]) + Math.sin(maxTilt));
+// A bounding sphere remains valid throughout the complete 180-degree flip.
+const maxDepth = Math.hypot(radius, halfHeight);
 export const HERO_VIEW_SIZE = Object.freeze(RHINO_MODEL.motionEnvelope);
 
 export function canvasLayout(width, height, devicePixelRatio = 1) {

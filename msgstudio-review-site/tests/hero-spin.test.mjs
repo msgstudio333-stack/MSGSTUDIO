@@ -89,19 +89,27 @@ test('12 floors rotate about their own vertical centers without changing line le
   }
 });
 
-test('mouse extremes add 90-degree yaw and 30-degree tilt with clamped overshoot', () => {
+test('mouse yaw stays within 90 degrees while downward travel produces a full 180-degree flip', () => {
   const profile=createLayerProfiles().at(-1);
   for(const direction of [-1,1]) {
-    const frame=layerFrame(profile,0,{x:direction,y:direction});
+    const frame=layerFrame(profile,0,{x:direction,y:0});
     const angle=direction*Math.PI/2;
     const [rawX,rawY]=profile.segments[0][0];
     const x=rawX-RHINO_MODEL.center[0], y=rawY-RHINO_MODEL.center[1];
     const [actualX,actualY]=frame.segments[0][0];
     assert.ok(Math.abs(actualX-(x*Math.cos(angle)-y*Math.sin(angle)))<1e-9);
     assert.ok(Math.abs(actualY-(x*Math.sin(angle)+y*Math.cos(angle)))<1e-9);
-    assert.ok(Math.abs(frame.tilt-direction*Math.PI/6)<1e-12);
-    assert.deepEqual(layerFrame(profile,0,{x:direction*10,y:direction*10}),frame);
+    assert.equal(frame.tilt,0);
+    assert.deepEqual(layerFrame(profile,0,{x:direction*10,y:0}),frame);
   }
+  for(const [pointerY,expectedTilt] of [[-10,0],[-1,0],[0,0],[.5,Math.PI/2],[1,Math.PI],[10,Math.PI]]) {
+    assert.ok(Math.abs(layerFrame(profile,0,{x:0,y:pointerY}).tilt-expectedTilt)<1e-12);
+  }
+  const centerTop=[0,0,profile.height];
+  const upright=projectPoint(centerTop,layerFrame(profile,0,{x:0,y:0}).tilt);
+  const inverted=projectPoint(centerTop,layerFrame(profile,0,{x:0,y:1}).tilt);
+  assert.ok(upright.y<0&&inverted.y>0,'the upper model center must move below the pivot at full flip');
+  assert.ok(Math.abs(upright.depth+inverted.depth)<1e-9,'full flipping reverses camera depth as well as screen height');
 });
 
 test('the original Perspective camera is orthonormal and preserves the reference projection', () => {
@@ -122,7 +130,7 @@ test('height-led framing fills the hero while width changes preserve zoom and al
     assert.ok(layout.pixelWidth*layout.pixelHeight<=3000000);
     assert.ok(layout.ratio<=1.5);
     assert.equal(layout.scale,canvasLayout(width*2,height,3).scale,'narrow screens must not shrink the model');
-    for(let step=0;step<=32;step++) for(const x of [-1,0,1]) for(const y of [-1,0,1]) {
+    for(let step=0;step<=32;step++) for(const x of [-1,0,1]) for(const y of [-1,0,.25,.5,.75,1]) {
       const lines=projectedSegments(profiles.map(p=>layerFrame(p,step*HERO_ROTATION_SECONDS/32,{x,y})),layout);
       assert.equal(lines.length,72);
       const points=lines.flatMap(line=>[line.a,line.b]);
@@ -159,7 +167,7 @@ test('visible animation paints 72 lines in a single 30fps loop without image req
 test('mouse movement changes the projection while touch preserves native scrolling and the idle projection', () => {
   const mouse=harness(),touch=harness(),idle=harness();
   for(const h of [mouse,touch,idle])h.enter();
-  mouse.pointer();touch.pointer(undefined,undefined,'touch');
+  mouse.pointer(1440,685);touch.pointer(1440,685,'touch');
   for(const h of [mouse,touch,idle])h.advance(60);
   assert.notDeepEqual(mouse.coordinates,idle.coordinates);assert.deepEqual(touch.coordinates,idle.coordinates);
   for(const h of [mouse,touch,idle])h.controller.destroy();
