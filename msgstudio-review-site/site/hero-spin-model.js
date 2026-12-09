@@ -7,7 +7,8 @@ export const HERO_LINE_COUNT = RHINO_MODEL.curves;
 export const HERO_FRAME_MS = 1000 / 30;
 // One full automatic turn every three seconds; pointer limits are center-relative.
 export const HERO_ROTATION_SECONDS = 3;
-export const HERO_POINTER_YAW = Math.PI / 2;
+// Left and right edges target a half-turn in opposite directions.
+export const HERO_POINTER_YAW = Math.PI;
 // The lower half of the hero maps from upright (center) to a full forward flip.
 export const HERO_POINTER_TILT = Math.PI;
 // Height drives the framing; the hero viewport crops oversize artwork.

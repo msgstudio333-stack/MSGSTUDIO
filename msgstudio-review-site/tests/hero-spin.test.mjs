@@ -89,18 +89,18 @@ test('12 floors rotate about their own vertical centers without changing line le
   }
 });
 
-test('mouse yaw stays within 90 degrees while downward travel produces a full 180-degree flip', () => {
+test('mouse travel produces opposite 180-degree horizontal turns and a full downward flip', () => {
   const profile=createLayerProfiles().at(-1);
-  for(const direction of [-1,1]) {
-    const frame=layerFrame(profile,0,{x:direction,y:0});
-    const angle=direction*Math.PI/2;
+  for(const direction of [-1,1]) for(const fraction of [.5,1]) {
+    const frame=layerFrame(profile,0,{x:direction*fraction,y:0});
+    const angle=direction*fraction*Math.PI;
     const [rawX,rawY]=profile.segments[0][0];
     const x=rawX-RHINO_MODEL.center[0], y=rawY-RHINO_MODEL.center[1];
     const [actualX,actualY]=frame.segments[0][0];
     assert.ok(Math.abs(actualX-(x*Math.cos(angle)-y*Math.sin(angle)))<1e-9);
     assert.ok(Math.abs(actualY-(x*Math.sin(angle)+y*Math.cos(angle)))<1e-9);
     assert.equal(frame.tilt,0);
-    assert.deepEqual(layerFrame(profile,0,{x:direction*10,y:0}),frame);
+    if(fraction===1) assert.deepEqual(layerFrame(profile,0,{x:direction*10,y:0}),frame);
   }
   for(const [pointerY,expectedTilt] of [[-10,0],[-1,0],[0,0],[.5,Math.PI/2],[1,Math.PI],[10,Math.PI]]) {
     assert.ok(Math.abs(layerFrame(profile,0,{x:0,y:pointerY}).tilt-expectedTilt)<1e-12);
@@ -130,7 +130,7 @@ test('height-led framing fills the hero while width changes preserve zoom and al
     assert.ok(layout.pixelWidth*layout.pixelHeight<=3000000);
     assert.ok(layout.ratio<=1.5);
     assert.equal(layout.scale,canvasLayout(width*2,height,3).scale,'narrow screens must not shrink the model');
-    for(let step=0;step<=32;step++) for(const x of [-1,0,1]) for(const y of [-1,0,.25,.5,.75,1]) {
+    for(let step=0;step<=32;step++) for(const x of [-1,-.5,0,.5,1]) for(const y of [-1,0,.25,.5,.75,1]) {
       const lines=projectedSegments(profiles.map(p=>layerFrame(p,step*HERO_ROTATION_SECONDS/32,{x,y})),layout);
       assert.equal(lines.length,72);
       const points=lines.flatMap(line=>[line.a,line.b]);
