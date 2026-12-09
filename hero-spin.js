@@ -20,7 +20,8 @@ export function initHeroSpin(root, { win = window, doc = document } = {}) {
     node.addEventListener(event, handler, options);
     cleanups.push(() => node.removeEventListener(event, handler, options));
   }
-  const blocked = () => doc.body.classList.contains('menu-open') || doc.body.classList.contains('design-open');
+  // Navigation overlays keep the hero moving; the separate design route still suspends it.
+  const blocked = () => doc.body.classList.contains('design-open');
   const runnable = () => ready && !failed && !destroyed && !paused && !policy.matches && visible && pageActive && !doc.hidden && !blocked();
   function stop() {
     if (frameId) win.cancelAnimationFrame(frameId);
@@ -113,7 +114,7 @@ export function initHeroSpin(root, { win = window, doc = document } = {}) {
     reconcile();
   }, { threshold: 0 }) : null;
   intersection?.observe(root);
-  const mutation = win.MutationObserver ? new win.MutationObserver(() => { resetPointer(); reconcile(); }) : null;
+  const mutation = win.MutationObserver ? new win.MutationObserver(() => { if (blocked()) resetPointer(); reconcile(); }) : null;
   mutation?.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
   root.dataset.heroLayerCount = String(profiles.length);
   root.dataset.heroObjectCount = String(HERO_OBJECT_COUNT);
@@ -142,5 +143,3 @@ if (typeof document !== 'undefined') {
   const hero = document.querySelector('[data-hero-spin]');
   if (hero) initHeroSpin(hero);
 }
-
-

@@ -43,7 +43,7 @@ function harness({ reduced = false, failDraw = false, noContext = false, width =
     enter(value = true) { intersect?.([{ isIntersecting: value }]); },
     reduce(value) { policy.matches = value; policy.emit('change'); },
     fail() { failDraw = true; },
-    overlay(value) { value ? classes.add('menu-open') : classes.delete('menu-open'); mutation(); },
+    overlay(value, name = 'menu-open') { value ? classes.add(name) : classes.delete(name); mutation(); },
     pointer(x = width, y = 100 + height / 2, pointerType = 'mouse') { root.emit('pointermove', { clientX: x, clientY: y, pointerType, target: { closest: () => false } }); },
     advance(count, fps = 60) { for (let i = 0; i < count; i++) { now += 1000 / fps; const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)); } }
   };
@@ -277,14 +277,33 @@ test('mouse movement changes the projection while touch preserves native scrolli
   for(const h of [mouse,touch,idle])h.controller.destroy();
 });
 
-test('pause, hidden tabs, menus, routes and offscreen hero freeze time and resume without a jump', () => {
+test('opening and closing navigation keeps automatic spin, momentum and a single animation loop running', () => {
+  const h=harness();h.enter();h.advance(60);
+  h.pointer(0,392.5);h.pointer(1440,392.5);
+  const elapsed=h.controller.elapsed,angle=h.controller.extraSpin,draws=h.draws;
+  h.overlay(true);
+  assert.equal(h.controller.state,'running');
+  h.advance(30);
+  assert.ok(h.controller.elapsed>elapsed);
+  assert.ok(h.controller.extraSpin>angle);
+  assert.ok(h.draws>draws);
+  assert.equal(h.frames.size,1);
+  const openElapsed=h.controller.elapsed;
+  h.overlay(false);h.advance(30);
+  assert.equal(h.controller.state,'running');
+  assert.ok(h.controller.elapsed>openElapsed);
+  assert.equal(h.frames.size,1);
+  h.controller.destroy();
+});
+
+test('pause, hidden tabs, design routes and offscreen hero freeze time and resume without a jump', () => {
   const h=harness();h.enter();h.advance(60);
   const freeze=action=>{const elapsed=h.controller.elapsed;action();h.advance(600);assert.equal(h.frames.size,0);assert.equal(h.controller.elapsed,elapsed);};
   freeze(()=>h.toggle.emit('click'));assert.equal(h.toggle.attrs['aria-pressed'],'true');
   h.toggle.emit('click');h.advance(2);
   freeze(()=>{h.doc.hidden=true;h.doc.emit('visibilitychange');});
   h.doc.hidden=false;h.doc.emit('visibilitychange');h.advance(2);
-  freeze(()=>h.overlay(true));h.overlay(false);h.advance(2);
+  freeze(()=>h.overlay(true,'design-open'));h.overlay(false,'design-open');h.advance(2);
   h.enter(false);freeze(()=>{});
   const elapsed=h.controller.elapsed;h.enter();h.advance(1);assert.equal(h.controller.elapsed,elapsed);
   freeze(()=>h.win.emit('pagehide'));h.win.emit('pageshow');assert.equal(h.frames.size,1);
@@ -309,5 +328,3 @@ test('a drawing failure cancels the loop and restores the static Rhino artwork',
   assert.equal(h.frames.size,0);assert.equal(h.controller.state,'static');assert.equal(h.root.dataset.heroMode,'static');
   assert.equal(h.canvas.hidden,true);assert.equal(h.toggle.hidden,true);h.controller.destroy();
 });
-
-
