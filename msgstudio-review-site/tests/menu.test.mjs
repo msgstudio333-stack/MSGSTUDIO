@@ -164,3 +164,10 @@ test('Business heading toggles its submenu on touch and keyboard without navigat
   await g.heading.emit('click');assert.equal(g.panel.inert,false);assert.equal(g.heading.getAttribute('aria-expanded'),'true');
   await g.heading.emit('click');assert.equal(g.panel.inert,true);assert.equal(f.menu.open,true);assert.equal(f.navigations,0);
 });
+
+
+test('new-tab Hiring links keep native navigation without interception or a duplicate click', async () => {
+  const f=fixture();f.api.open(f.home);f.frame();f.link.target='_blank';
+  const event=f.event();await f.menu.emit('click',event);
+  assert.equal(event.defaultPrevented,undefined);assert.equal(f.navigations,0);assert.equal(f.menu.open,true);
+});

@@ -12,14 +12,19 @@ test('Business hierarchy exposes exactly the requested headings and destinations
   assert.deepEqual(business.children.map(m=>[m.label,m.href]),[
     ['Desing Consulting','/#design'],['Content Creating','/content/'],['small branding','/goods/']
   ]);
-  for(const path of ['/','/about/','/contact/','/content/','/goods/','/news/','/hiring/']){
+  for(const path of ['/','/about/','/contact/','/content/','/goods/','/news/']){
     const result=await c.call(path);assert.equal(result.status,200);
     const nav=result.text.match(/<nav class="menu-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
     assert.deepEqual([...nav.matchAll(/class="menu-label">([^<]*)/g)].map(m=>m[1]),['About','Business','Contact','Hiring','News']);
     assert.match(nav,/<button[^>]*data-menu-disclosure/);
     for(const child of business.children)assert.ok(nav.includes('href="'+child.href+'">'+child.label+'</a>'));
   }
-  assert.match((await c.call('/hiring/')).text,/채용 소식 준비 중/);
+  const hiring=data.menus.find(item=>item.id==='hiring');
+  assert.equal(hiring.kind,'external');assert.equal(hiring.newTab,true);
+  assert.equal(hiring.href,'https://app.notion.com/p/msgstudio/Hiring-431687e1441f80099c59ef39e5a1fddc?source=copy_link');
+  const home=(await c.call('/')).text;
+  assert.match(home,/<a[^>]*href="https:\/\/app\.notion\.com[^"]*"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert.equal((await c.call('/hiring/')).status,404);
 });
 
 test('legacy menus transition once, retain their previous data and preserve later admin child edits across restart',async t=>{

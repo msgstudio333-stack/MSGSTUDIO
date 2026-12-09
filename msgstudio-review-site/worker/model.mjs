@@ -89,12 +89,12 @@ export function validateMenus(input, documents) {
       if(kind==='group')return {id,label,kind,target:'',visible:item.visible!==false,children:parse(item.children??[],1)};
       const target=string(item.target,500);
       if(kind==='page'&&!documents.some(doc=>doc.id===target&&doc.kind==='page'&&!doc.archived))fail('메뉴에 연결할 페이지를 선택해 주세요.');
-      if(kind==='section'&&!['home','about','design','content','goods','news','contact','hiring'].includes(target))fail('연결할 섹션을 확인해 주세요.');
+      if(kind==='section'&&!['home','about','design','content','goods','news','contact'].includes(target))fail('연결할 섹션을 확인해 주세요.');
       if(kind==='external'){
         let parsed;try{parsed=new URL(target);}catch{fail('외부 주소가 올바르지 않습니다.');}
         if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password)fail('http 또는 https 주소만 연결할 수 있습니다.');
       }
-      return {id,label,kind,target,visible:item.visible!==false};
+      return {id,label,kind,target,visible:item.visible!==false,newTab:item.newTab===true};
     });
   }
   return parse(input);
@@ -157,9 +157,10 @@ export const seedMenus = [
   {
     "id": "hiring",
     "label": "Hiring",
-    "kind": "section",
-    "target": "hiring",
-    "visible": true
+    "kind": "external",
+    "target": "https://app.notion.com/p/msgstudio/Hiring-431687e1441f80099c59ef39e5a1fddc?source=copy_link",
+    "visible": true,
+    "newTab": true
   },
   {
     "id": "news",

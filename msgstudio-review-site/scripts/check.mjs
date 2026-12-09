@@ -22,7 +22,7 @@ for(const file of siteFiles){
   assert.doesNotMatch(content,/127\.0\.0\.1|localhost|msgstudio-admin-review|studio\.sqlite|auth\.key|msg_session|msg_challenge|msgstudio333@gmail\.com/i,`비공개 정보가 없어야 합니다: ${file}`);
 }
 const html=await readFile(resolve(dist,'index.html'),'utf8'),ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
-const publicPages=['/hiring/','/admin/','/about/','/content/','/goods/','/news/','/contact/','/contact/inquiry/'];
+const publicPages=['/admin/','/about/','/content/','/goods/','/news/','/contact/','/contact/inquiry/'];
 const contentHTML=await readFile(resolve(dist,'tasty-content.html'),'utf8');
 const contentIds=new Set([...contentHTML.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
 const goodsHTML=await readFile(resolve(dist,'tasty-goods.html'),'utf8');
@@ -41,7 +41,7 @@ for(const [,url] of about.matchAll(/(?:src|href)="([^"]+)"/g)){
   else if(url.startsWith('/#'))assert.ok(ids.has(fragmentID(url.slice(2))),`About에서 홈으로 연결되는 대상: ${url}`);
   else assert.ok(siteFiles.includes(url.slice(1))||studioFiles.includes(url.slice(1))||publicPage(url),`About 공개 파일 참조: ${url}`);
 }
-for(const file of ['hiring.html','contact.html','inquiry.html','tasty-content.html','tasty-goods.html','news.html']){
+for(const file of ['contact.html','inquiry.html','tasty-content.html','tasty-goods.html','news.html']){
   const page=await readFile(resolve(dist,file),'utf8'),pageIds=new Set([...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
   for(const [,url] of page.matchAll(/(?:src|href)="([^"]+)"/g)){
     if(url.startsWith('#'))assert.ok(pageIds.has(url.slice(1)),`${file} 내부 링크: ${url}`);
