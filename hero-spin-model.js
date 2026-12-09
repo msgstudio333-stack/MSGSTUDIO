@@ -110,7 +110,7 @@ export function drawHeroFrame(context, frames, layout) {
   context.clearRect(0, 0, layout.pixelWidth, layout.pixelHeight);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.strokeStyle = '#171717';
-  context.lineWidth = .9;
+  context.lineWidth = 2;
   context.lineCap = 'round';
   for (const segment of projectedSegments(frames, layout)) {
     context.globalAlpha = clamp(.66 + segment.depth / (maxDepth * 4), .4, .88);
