@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { RHINO_MODEL, HERO_LAYER_COUNT, HERO_LINE_COUNT, HERO_OBJECT_COUNT, HERO_ROTATION_SECONDS, createLayerProfiles, rotationAt, pointerRoll, followAngle, layerFrame, projectPoint, projectedSegments, canvasLayout } from '../site/hero-spin-model.js';
+import { RHINO_MODEL, HERO_LAYER_COUNT, HERO_LINE_COUNT, HERO_OBJECT_COUNT, HERO_ROTATION_SECONDS, createLayerProfiles, rotationAt, pointerRoll, followAngle, addSpinImpulse, advanceSpin, layerFrame, projectPoint, projectedSegments, canvasLayout } from '../site/hero-spin-model.js';
 import { initHeroSpin } from '../site/hero-spin.js';
 
 function emitter(extra = {}) {
@@ -180,6 +180,82 @@ test('mouse positions lay the whole model down in wide and narrow viewports and 
   }
 });
 
+test('horizontal travel adds two signed turns including its tail at different speeds and frame rates', () => {
+  const simulate=(fps,seconds,direction,width)=>{
+    let spin={angle:0,velocity:0},peak=0;
+    const steps=Math.max(1,Math.round(fps*seconds));
+    for(let i=0;i<steps+fps*4;i++) {
+      if(i<steps) spin=addSpinImpulse(spin,direction*width/steps,width);
+      peak=Math.max(peak,Math.abs(spin.velocity));
+      spin=advanceSpin(spin,1/fps);
+    }
+    assert.ok(Math.abs(spin.angle-direction*Math.PI*4)<1e-5);
+    assert.ok(Math.abs(spin.velocity)<1e-4);
+    return peak;
+  };
+  for(const fps of [15,30,60,120]) for(const width of [390,1440]) for(const direction of [-1,1]) {
+    const fast=simulate(fps,.25,direction,width);
+    const slow=simulate(fps,2,direction,width);
+    assert.ok(fast>slow*2,'a faster sweep produces a stronger peak rotation speed');
+  }
+});
+
+test('momentum coasts after movement and opposite impulses brake or reverse the spin', () => {
+  const right=addSpinImpulse({angle:0,velocity:0},720,1440);
+  const coasting=advanceSpin(right,.28);
+  assert.ok(coasting.angle>0&&coasting.velocity>0&&coasting.velocity<right.velocity);
+  const braked=addSpinImpulse(coasting,-720,1440);
+  assert.ok(braked.velocity<0);
+  const later=advanceSpin(braked,1);
+  assert.ok(later.angle<braked.angle);
+  const profile=createLayerProfiles().at(-1);
+  const idle=layerFrame(profile,0,Math.PI/2);
+  const spinning=layerFrame(profile,0,Math.PI/2,Math.PI/2);
+  assert.equal(spinning.roll,idle.roll,'momentum does not alter the shared model heading');
+  assert.notDeepEqual(spinning.segments,idle.segments,'momentum rotates the geometry about its long axis');
+  for(let i=0;i<6;i++) for(let end=0;end<2;end++) {
+    const a=idle.segments[i][end],b=spinning.segments[i][end];
+    assert.ok(Math.abs(a[0]+b[1]*(-1))<1e-9);
+    assert.ok(Math.abs(a[1]+b[0])<1e-9);
+    assert.equal(a[2],b[2]);
+  }
+});
+
+test('real mouse sweeps add signed momentum without entry jumps, touch impulses or paused catch-up', () => {
+  for(const fps of [15,60]) for(const width of [390,1440]) {
+    const h=harness({width,height:650}),y=425;
+    h.enter();h.advance(1,fps);
+    h.root.emit('pointerenter',{clientX:0,pointerType:'mouse'});
+    const before=h.controller.extraSpin;
+    for(let i=1;i<=fps;i++){h.pointer(width*i/fps,y);h.advance(1,fps);}
+    h.advance(fps*4,fps);
+    assert.ok(Math.abs(h.controller.extraSpin-before-Math.PI*4)<1e-5);
+    const after=h.controller.extraSpin;
+    for(let i=1;i<=fps;i++){h.pointer(width*(1-i/fps),y);h.advance(1,fps);}
+    h.advance(fps*4,fps);
+    assert.ok(Math.abs(h.controller.extraSpin-after+Math.PI*4)<1e-5);
+    const coast=h.controller.spinVelocity;
+    h.root.emit('pointerleave');
+    h.root.emit('pointerenter',{clientX:width,pointerType:'mouse'});
+    h.pointer(width,y);
+    assert.equal(h.controller.spinVelocity,coast,'re-entry only anchors the pointer');
+    h.win.emit('scroll');h.pointer(0,y);
+    assert.equal(h.controller.spinVelocity,coast,'scroll resets the previous pointer coordinate');
+    h.pointer(width,y,'touch');
+    assert.equal(h.controller.spinVelocity,coast,'touch scrolling adds no angular impulse');
+    h.pointer(width,y);h.advance(5,fps);
+    h.toggle.emit('click');
+    const angle=h.controller.extraSpin,velocity=h.controller.spinVelocity;
+    h.advance(fps*4,fps);
+    assert.equal(h.controller.extraSpin,angle);assert.equal(h.controller.spinVelocity,velocity);
+    h.toggle.emit('click');h.advance(1,fps);
+    assert.equal(h.controller.extraSpin,angle,'resuming does not integrate hidden elapsed time');
+    h.advance(fps,fps);
+    assert.ok(h.controller.extraSpin>angle);
+    h.controller.destroy();
+  }
+});
+
 test('visible animation paints 72 lines in a single 30fps loop without image requests or layout reads per frame', () => {
   const h=harness();assert.equal(h.draws,0);h.enter();
   assert.equal(h.controller.layerCount,12);
@@ -233,4 +309,5 @@ test('a drawing failure cancels the loop and restores the static Rhino artwork',
   assert.equal(h.frames.size,0);assert.equal(h.controller.state,'static');assert.equal(h.root.dataset.heroMode,'static');
   assert.equal(h.canvas.hidden,true);assert.equal(h.toggle.hidden,true);h.controller.destroy();
 });
+
 

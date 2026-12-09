@@ -8,6 +8,8 @@ export const HERO_FRAME_MS = 1000 / 30;
 // One full automatic turn every three seconds; pointer limits are center-relative.
 export const HERO_ROTATION_SECONDS = 3;
 export const HERO_ROLL_LAG = .22;
+export const HERO_SWEEP_TURNS = 2;
+export const HERO_SPIN_DRAG = .28;
 // Height drives the framing; the hero viewport crops oversize artwork.
 export const HERO_HEIGHT_FILL = 1.2;
 const TAU = Math.PI * 2;
@@ -40,9 +42,21 @@ export function followAngle(current, target, dt, lag = HERO_ROLL_LAG) {
   return current + delta * (1 - Math.exp(-Math.max(0, dt) / lag));
 }
 
+// Each horizontal displacement injects a signed angular impulse.
+// Its remaining integral is exactly two extra turns per full viewport traversal.
+export function addSpinImpulse(spin, deltaX, width) {
+  const distance = clamp(deltaX / Math.max(1, width), -1, 1);
+  return { angle: spin.angle, velocity: spin.velocity + distance * TAU * HERO_SWEEP_TURNS / HERO_SPIN_DRAG };
+}
+
+export function advanceSpin(spin, dt) {
+  const decay = Math.exp(-Math.max(0, dt) / HERO_SPIN_DRAG);
+  return { angle: spin.angle + spin.velocity * HERO_SPIN_DRAG * (1 - decay), velocity: spin.velocity * decay };
+}
+
 // Coordinates remain in Rhino's right-handed XYZ system: Z is the vertical axis.
-export function layerFrame(profile, seconds, roll = 0) {
-  const yaw = rotationAt(profile, seconds);
+export function layerFrame(profile, seconds, roll = 0, extraSpin = 0) {
+  const yaw = rotationAt(profile, seconds) + extraSpin;
   const cosine = Math.cos(yaw), sine = Math.sin(yaw);
   const segments = profile.segments.map(segment => segment.map(([rawX, rawY]) => {
     const x = rawX - RHINO_MODEL.center[0], y = rawY - RHINO_MODEL.center[1];
@@ -108,4 +122,5 @@ export function drawHeroFrame(context, frames, layout) {
   context.globalAlpha = 1;
   context.setTransform(1, 0, 0, 1, 0, 0);
 }
+
 
