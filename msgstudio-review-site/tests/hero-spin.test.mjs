@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { RHINO_MODEL, HERO_LAYER_COUNT, HERO_LINE_COUNT, HERO_OBJECT_COUNT, HERO_ROTATION_SECONDS, createLayerProfiles, rotationAt, followPointer, layerFrame, projectPoint, projectedSegments, canvasLayout } from '../site/hero-spin-model.js';
+import { RHINO_MODEL, HERO_LAYER_COUNT, HERO_LINE_COUNT, HERO_OBJECT_COUNT, HERO_ROTATION_SECONDS, createLayerProfiles, rotationAt, pointerRoll, followAngle, layerFrame, projectPoint, projectedSegments, canvasLayout } from '../site/hero-spin-model.js';
 import { initHeroSpin } from '../site/hero-spin.js';
 
 function emitter(extra = {}) {
@@ -79,7 +79,7 @@ test('12 floors rotate about their own vertical centers without changing line le
     assert.ok(Math.max(...angles)-Math.min(...angles)<maxPhaseSpread, 'the phase spread stays bounded over a full day');
     for(const p of profiles) {
       if(seconds>1) assert.ok(Math.abs(rotationAt(p,seconds+HERO_ROTATION_SECONDS)-rotationAt(p,seconds)-Math.PI*2)<1e-9);
-      const frame=layerFrame(p,seconds,{x:1,y:-1});
+      const frame=layerFrame(p,seconds,Math.PI/2);
       for(let i=0;i<6;i++) {
         const [a,b]=frame.segments[i], [sourceA,sourceB]=p.segments[i];
         assert.ok(Math.abs(Math.hypot(...a.map((v,k)=>v-b[k]))-Math.hypot(...sourceA.map((v,k)=>v-sourceB[k])))<1e-9);
@@ -89,27 +89,34 @@ test('12 floors rotate about their own vertical centers without changing line le
   }
 });
 
-test('mouse travel produces opposite 180-degree horizontal turns and a full downward flip', () => {
-  const profile=createLayerProfiles().at(-1);
-  for(const direction of [-1,1]) for(const fraction of [.5,1]) {
-    const frame=layerFrame(profile,0,{x:direction*fraction,y:0});
-    const angle=direction*fraction*Math.PI;
-    const [rawX,rawY]=profile.segments[0][0];
-    const x=rawX-RHINO_MODEL.center[0], y=rawY-RHINO_MODEL.center[1];
-    const [actualX,actualY]=frame.segments[0][0];
-    assert.ok(Math.abs(actualX-(x*Math.cos(angle)-y*Math.sin(angle)))<1e-9);
-    assert.ok(Math.abs(actualY-(x*Math.sin(angle)+y*Math.cos(angle)))<1e-9);
-    assert.equal(frame.tilt,0);
-    if(fraction===1) assert.deepEqual(layerFrame(profile,0,{x:direction*10,y:0}),frame);
+test('cursor headings map to a full circle and the center dead zone retains the last heading', () => {
+  for(const [x,y,angle] of [[0,-200,0],[200,-200,Math.PI/4],[200,0,Math.PI/2],[200,200,Math.PI*3/4],[0,200,Math.PI],[-200,200,-Math.PI*3/4],[-200,0,-Math.PI/2],[-200,-200,-Math.PI/4]]) {
+    assert.ok(Math.abs(pointerRoll(x,y)-angle)<1e-12);
   }
-  for(const [pointerY,expectedTilt] of [[-10,0],[-1,0],[0,0],[.5,Math.PI/2],[1,Math.PI],[10,Math.PI]]) {
-    assert.ok(Math.abs(layerFrame(profile,0,{x:0,y:pointerY}).tilt-expectedTilt)<1e-12);
+  assert.equal(pointerRoll(0,0,Math.PI/2),Math.PI/2);
+  assert.equal(pointerRoll(3,4,-Math.PI/2),-Math.PI/2);
+});
+
+test('the complete model lies sideways as one straight axis while its automatic spin continues', () => {
+  const profiles=createLayerProfiles(), layout=canvasLayout(1440,720);
+  const upright=projectedSegments(profiles.map(p=>layerFrame(p,1.25)),layout);
+  const sideways=projectedSegments(profiles.map(p=>layerFrame(p,1.25,Math.PI/2)),layout);
+  for(let i=0;i<upright.length;i++) for(const key of ['a','b']) {
+    const a=upright[i][key], b=sideways[i][key];
+    assert.ok(Math.abs(b.x-(layout.width/2-(a.y-layout.height/2)))<1e-9);
+    assert.ok(Math.abs(b.y-(layout.height/2+(a.x-layout.width/2)))<1e-9);
+    assert.equal(sideways[i].depth,upright[i].depth);
   }
-  const centerTop=[0,0,profile.height];
-  const upright=projectPoint(centerTop,layerFrame(profile,0,{x:0,y:0}).tilt);
-  const inverted=projectPoint(centerTop,layerFrame(profile,0,{x:0,y:1}).tilt);
-  assert.ok(upright.y<0&&inverted.y>0,'the upper model center must move below the pivot at full flip');
-  assert.ok(Math.abs(upright.depth+inverted.depth)<1e-9,'full flipping reverses camera depth as well as screen height');
+  for(const roll of [0,Math.PI/4,Math.PI/2,Math.PI,-Math.PI/2]) {
+    for(const p of profiles) {
+      const center=projectPoint([0,0,p.height],roll);
+      assert.ok(Math.abs(center.x*Math.cos(roll)+center.y*Math.sin(roll))<1e-9,'all floor centers stay on one axis');
+      assert.deepEqual(layerFrame(p,1.25,roll).segments,layerFrame(p,1.25).segments);
+    }
+  }
+  const top=projectPoint([0,0,profiles.at(-1).height],Math.PI/2);
+  assert.ok(top.x>0&&Math.abs(top.y)<1e-9,'the upper end points right at 90 degrees');
+  assert.notDeepEqual(layerFrame(profiles.at(-1),1).segments,layerFrame(profiles.at(-1),1.3).segments);
 });
 
 test('the original Perspective camera is orthonormal and preserves the reference projection', () => {
@@ -130,12 +137,12 @@ test('height-led framing fills the hero while width changes preserve zoom and al
     assert.ok(layout.pixelWidth*layout.pixelHeight<=3000000);
     assert.ok(layout.ratio<=1.5);
     assert.equal(layout.scale,canvasLayout(width*2,height,3).scale,'narrow screens must not shrink the model');
-    for(let step=0;step<=32;step++) for(const x of [-1,-.5,0,.5,1]) for(const y of [-1,0,.25,.5,.75,1]) {
-      const lines=projectedSegments(profiles.map(p=>layerFrame(p,step*HERO_ROTATION_SECONDS/32,{x,y})),layout);
+    for(let step=0;step<=32;step++) for(const roll of [-Math.PI,-Math.PI*3/4,-Math.PI/2,-Math.PI/4,0,Math.PI/4,Math.PI/2,Math.PI*3/4,Math.PI]) {
+      const lines=projectedSegments(profiles.map(p=>layerFrame(p,step*HERO_ROTATION_SECONDS/32,roll)),layout);
       assert.equal(lines.length,72);
       const points=lines.flatMap(line=>[line.a,line.b]);
       for(const p of points) assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y));
-      if(x===0&&y===0) {
+      if(roll===0) {
         const ys=points.map(p=>p.y), min=Math.min(...ys), max=Math.max(...ys);
         assert.ok(max-min>=height,'the idle-pointer model fills the vertical frame throughout a turn');
         assert.ok(max-min<height*1.3,'cropping stays modest throughout an automatic turn');
@@ -145,11 +152,32 @@ test('height-led framing fills the hero while width changes preserve zoom and al
   }
 });
 
-test('pointer follow is frame-rate independent and the lower layers trail the upper layers', () => {
-  const follow=fps=>{let value=0;for(let i=0;i<fps;i++)value=followPointer(value,1,1/fps,.35);return value;};
+test('angle smoothing is frame-rate independent and crosses the 180-degree seam by the short path', () => {
+  const follow=fps=>{let value=0;for(let i=0;i<fps;i++)value=followAngle(value,Math.PI/2,1/fps);return value;};
   assert.ok(Math.abs(follow(30)-follow(120))<1e-12);
-  const profiles=createLayerProfiles();
-  assert.ok(followPointer(0,1,.1,profiles.at(-1).lag)>followPointer(0,1,.1,profiles[0].lag));
+  const degree=Math.PI/180;
+  const clockwise=followAngle(179*degree,-179*degree,.1);
+  const counterclockwise=followAngle(-179*degree,179*degree,.1);
+  assert.ok(clockwise>179*degree&&clockwise<181*degree);
+  assert.ok(counterclockwise< -179*degree&&counterclockwise> -181*degree);
+});
+
+test('mouse positions lay the whole model down in wide and narrow viewports and leaving returns it upright', () => {
+  const distance=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+  for(const [width,height] of [[1440,585],[390,650]]) {
+    const h=harness({width,height}), cx=width/2, cy=100+height/2;
+    h.enter();
+    for(const [x,y,angle] of [[cx,100,0],[width,cy,Math.PI/2],[cx,100+height,Math.PI],[0,cy,-Math.PI/2],[cx+width/4,cy-width/4,Math.PI/4]]) {
+      h.pointer(x,y);h.advance(180);
+      assert.ok(distance(h.controller.roll,angle)<.001);
+    }
+    h.pointer(cx+1,cy+1);h.advance(120);
+    assert.ok(distance(h.controller.roll,Math.PI/4)<.001,'the center does not trigger an unstable new heading');
+    h.root.emit('pointerleave');h.advance(180);
+    assert.ok(distance(h.controller.roll,0)<.001);
+    assert.ok(h.controller.elapsed>15,'automatic spin keeps running throughout mouse movement');
+    h.controller.destroy();
+  }
 });
 
 test('visible animation paints 72 lines in a single 30fps loop without image requests or layout reads per frame', () => {
@@ -205,3 +233,4 @@ test('a drawing failure cancels the loop and restores the static Rhino artwork',
   assert.equal(h.frames.size,0);assert.equal(h.controller.state,'static');assert.equal(h.root.dataset.heroMode,'static');
   assert.equal(h.canvas.hidden,true);assert.equal(h.toggle.hidden,true);h.controller.destroy();
 });
+

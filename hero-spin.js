@@ -1,4 +1,4 @@
-import { HERO_FRAME_MS, HERO_OBJECT_COUNT, HERO_LINE_COUNT, clamp, createLayerProfiles, followPointer, layerFrame, canvasLayout, drawHeroFrame } from './hero-spin-model.js';
+import { HERO_FRAME_MS, HERO_OBJECT_COUNT, HERO_LINE_COUNT, createLayerProfiles, pointerRoll, followAngle, layerFrame, canvasLayout, drawHeroFrame } from './hero-spin-model.js';
 
 export function initHeroSpin(root, { win = window, doc = document } = {}) {
   const stage = root.querySelector('[data-hero-spin-stage]');
@@ -10,8 +10,7 @@ export function initHeroSpin(root, { win = window, doc = document } = {}) {
   const policy = win.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = win.matchMedia('(hover: hover) and (pointer: fine)');
   const profiles = createLayerProfiles();
-  const pointers = profiles.map(() => ({ x: 0, y: 0 }));
-  const target = { x: 0, y: 0 };
+  let roll = 0, targetRoll = 0;
   let visible = !win.IntersectionObserver, pageActive = true, paused = false, destroyed = false;
   let ready = false, failed = false, frameId = 0, lastPaint = null, elapsed = 0;
   let layout = canvasLayout(1, 1), bounds = null;
@@ -29,7 +28,7 @@ export function initHeroSpin(root, { win = window, doc = document } = {}) {
   }
   function draw() {
     try {
-      drawHeroFrame(context, profiles.map((profile, index) => layerFrame(profile, elapsed, pointers[index])), layout);
+      drawHeroFrame(context, profiles.map(profile => layerFrame(profile, elapsed, roll)), layout);
       return true;
     } catch {
       failed = true;
@@ -50,10 +49,7 @@ export function initHeroSpin(root, { win = window, doc = document } = {}) {
     if (lastPaint === null || delta >= HERO_FRAME_MS - .5) {
       const dt = Math.min(delta / 1000, .05);
       elapsed += dt;
-      profiles.forEach((profile, index) => {
-        pointers[index].x = followPointer(pointers[index].x, target.x, dt, profile.lag);
-        pointers[index].y = followPointer(pointers[index].y, target.y, dt, profile.lag);
-      });
+      roll = followAngle(roll, targetRoll, dt);
       draw();
       if (failed) { reconcile(); return; }
       lastPaint = now;
@@ -79,13 +75,12 @@ export function initHeroSpin(root, { win = window, doc = document } = {}) {
       if (!frameId) frameId = win.requestAnimationFrame(frame);
     } else stop();
   }
-  function resetPointer() { target.x = 0; target.y = 0; }
+  function resetPointer() { targetRoll = 0; }
   function pointerMove(event) {
     if (!runnable() || !finePointer.matches || event.pointerType === 'touch') return;
     if (event.target.closest?.('a,button,input,textarea,select')) { resetPointer(); return; }
     if (!bounds) measure();
-    target.x = clamp((event.clientX - bounds.left) / Math.max(1, bounds.width) * 2 - 1, -1, 1);
-    target.y = clamp((event.clientY - bounds.top) / Math.max(1, bounds.height) * 2 - 1, -1, 1);
+    targetRoll = pointerRoll(event.clientX - bounds.left - bounds.width / 2, event.clientY - bounds.top - bounds.height / 2, targetRoll);
   }
   listen(root, 'pointerenter', () => { if (visible) bounds = stage.getBoundingClientRect(); }, { passive: true });
   listen(root, 'pointermove', pointerMove, { passive: true });
@@ -117,6 +112,7 @@ export function initHeroSpin(root, { win = window, doc = document } = {}) {
   reconcile();
   return {
     get elapsed() { return elapsed; },
+    get roll() { return roll; },
     get state() { return root.dataset.heroMotion; },
     get layerCount() { return profiles.length; },
     destroy() {
@@ -133,3 +129,4 @@ if (typeof document !== 'undefined') {
   const hero = document.querySelector('[data-hero-spin]');
   if (hero) initHeroSpin(hero);
 }
+
