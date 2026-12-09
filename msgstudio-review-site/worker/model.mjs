@@ -77,25 +77,27 @@ export function validateDocument(input, kind='page') {
   return { ...metadata, title, slug, summary: string(input.summary ?? '', 1000), category: kind==='news'?'Uncategorized':choice(input.category ?? 'UX', [...categories, 'Uncategorized']), year: string(input.year ?? '', 30), client: string(input.client ?? '', 150), role: string(input.role ?? '', 200), cover: mediaPath(input.cover), theme: choice(input.theme ?? 'white', themes), blocks };
 }
 export function validateMenus(input, documents) {
-  if (!Array.isArray(input) || input.length > 30) fail('메뉴는 최대 30개입니다.');
-  const ids = new Set();
-  return input.map((item) => {
-    const id = string(item.id, 80);
-    if (!/^[a-zA-Z0-9-]+$/.test(id) || ids.has(id)) fail('메뉴 ID를 확인해 주세요.');
-    ids.add(id);
-    const label = string(item.label, 50);
-    if (!label) fail('메뉴 이름을 입력해 주세요.');
-    const kind = choice(item.kind, ['page', 'section', 'external']);
-    const target = string(item.target, 500);
-    if (kind === 'page' && !documents.some((doc) => doc.id === target && doc.kind === 'page' && !doc.archived)) fail('메뉴에 연결할 페이지를 선택해 주세요.');
-    if (kind === 'section' && !['home', 'about', 'design', 'content', 'goods', 'news', 'contact'].includes(target)) fail('연결할 섹션을 확인해 주세요.');
-    if (kind === 'external') {
-      let parsed;
-      try { parsed = new URL(target); } catch { fail('외부 주소가 올바르지 않습니다.'); }
-      if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) fail('http 또는 https 주소만 연결할 수 있습니다.');
-    }
-    return { id, label, kind, target, visible: item.visible !== false };
-  });
+  const ids=new Set();
+  function parse(items,depth=0){
+    if(!Array.isArray(items)||items.length>30)fail('메뉴는 단계별 최대 30개입니다.');
+    return items.map(item=>{
+      const id=string(item.id,80);
+      if(!/^[a-zA-Z0-9-]+$/.test(id)||ids.has(id))fail('메뉴 ID를 확인해 주세요.');
+      ids.add(id);
+      const label=string(item.label,50);if(!label)fail('메뉴 이름을 입력해 주세요.');
+      const kind=choice(item.kind,depth===0?['page','section','external','group']:['page','section','external']);
+      if(kind==='group')return {id,label,kind,target:'',visible:item.visible!==false,children:parse(item.children??[],1)};
+      const target=string(item.target,500);
+      if(kind==='page'&&!documents.some(doc=>doc.id===target&&doc.kind==='page'&&!doc.archived))fail('메뉴에 연결할 페이지를 선택해 주세요.');
+      if(kind==='section'&&!['home','about','design','content','goods','news','contact','hiring'].includes(target))fail('연결할 섹션을 확인해 주세요.');
+      if(kind==='external'){
+        let parsed;try{parsed=new URL(target);}catch{fail('외부 주소가 올바르지 않습니다.');}
+        if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password)fail('http 또는 https 주소만 연결할 수 있습니다.');
+      }
+      return {id,label,kind,target,visible:item.visible!==false};
+    });
+  }
+  return parse(input);
 }
 export function seedDocuments() {
   const names = [
@@ -108,11 +110,64 @@ export function seedDocuments() {
   return [{ id: 'tasty-design', kind: 'page', data: validateDocument({title: 'Tasty Design', slug: 'tasty-design', summary: '브랜드를 위한 다양한 디자인의 조합.', blocks: [{id:'hero',type:'hero',heading:'Tasty\nDesign.',text:'브랜드를 위한 다양한 디자인의 조합.',theme:'orange'}, {id:'projects',type:'projects',heading:'Selected projects',category:'All',columns:3}]}) }, ...projects];
 }
 export const seedMenus = [
-  {id:'about',label:'About',kind:'section',target:'about',visible:true},
-  {id:'design',label:'Design',kind:'page',target:'tasty-design',visible:true},
-  {id:'content',label:'Content',kind:'section',target:'content',visible:true},
-  {id:'goods',label:'Goods',kind:'section',target:'goods',visible:true},
-  {id:'contact',label:'Contact',kind:'section',target:'contact',visible:true},
+  {
+    "id": "about",
+    "label": "About",
+    "kind": "section",
+    "target": "about",
+    "visible": true
+  },
+  {
+    "id": "business",
+    "label": "Business",
+    "kind": "group",
+    "target": "",
+    "visible": true,
+    "children": [
+      {
+        "id": "design",
+        "label": "Desing Consulting",
+        "kind": "section",
+        "target": "design",
+        "visible": true
+      },
+      {
+        "id": "content",
+        "label": "Content Creating",
+        "kind": "section",
+        "target": "content",
+        "visible": true
+      },
+      {
+        "id": "goods",
+        "label": "small branding",
+        "kind": "section",
+        "target": "goods",
+        "visible": true
+      }
+    ]
+  },
+  {
+    "id": "contact",
+    "label": "Contact",
+    "kind": "section",
+    "target": "contact",
+    "visible": true
+  },
+  {
+    "id": "hiring",
+    "label": "Hiring",
+    "kind": "section",
+    "target": "hiring",
+    "visible": true
+  },
+  {
+    "id": "news",
+    "label": "News",
+    "kind": "section",
+    "target": "news",
+    "visible": true
+  }
 ];
 
 export function validateNewsPublication(doc){

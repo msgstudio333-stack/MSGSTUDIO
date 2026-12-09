@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source = await readFile(new URL('../site/menu.js', import.meta.url), 'utf8');
-function fixture({ reduced = false, withGroups = false, finePointer = true } = {}) {
+function fixture({ reduced = false, withGroups = false, finePointer = true, withDisclosure = false } = {}) {
   function node() {
     const events = new Map(), attributes = new Map(), classes = new Set(), properties = new Map();
     return {
@@ -27,10 +27,11 @@ function fixture({ reduced = false, withGroups = false, finePointer = true } = {
     querySelector: () => menu, querySelectorAll: () => [home, design], getElementById: () => target };
   const window = node(), reducedMedia = { ...node(), matches: reduced }, fine = { ...node(), matches: finePointer };
   const groups = withGroups ? [0, 1].map(() => {
-    const group = node(), toggle = node(), panel = node(), child = node();
+    const group = node(), toggle = node(), panel = node(), child = node(), heading = withDisclosure ? node() : null;
+    toggle.click = () => toggle.emit('click');
     group.descendants = [toggle, panel, child]; panel.descendants = [child];
-    group.querySelector = selector => selector === '.menu-submenu-toggle' ? toggle : panel;
-    return {node:group,toggle,panel,child};
+    group.querySelector = selector => selector === '[data-menu-disclosure]' ? heading : selector === '.menu-submenu-toggle' ? toggle : panel;
+    return {node:group,toggle,panel,child,heading};
   }) : [];
   const frames = new Map(), timers = new Map(); let serial = 0, navigations = 0;
   menu.open = false;
@@ -153,4 +154,13 @@ test('touch uses the disclosure button; closing and reopening resets every subme
   await group.toggle.emit('click');assert.equal(group.panel.inert,true);
   await group.toggle.emit('click');const closing=f.api.close();f.finish();await closing;
   f.api.open(f.home);f.frame();assert.equal(group.panel.inert,true);assert.equal(group.toggle.getAttribute('aria-expanded'),'false');
+});
+
+
+test('Business heading toggles its submenu on touch and keyboard without navigating', async () => {
+  const f=fixture({withGroups:true,finePointer:false,withDisclosure:true});f.api.open(f.home);f.frame();
+  const g=f.groups[0];g.heading.focus();await g.node.emit('focusin',{target:g.heading});
+  assert.equal(g.panel.inert,true);
+  await g.heading.emit('click');assert.equal(g.panel.inert,false);assert.equal(g.heading.getAttribute('aria-expanded'),'true');
+  await g.heading.emit('click');assert.equal(g.panel.inert,true);assert.equal(f.menu.open,true);assert.equal(f.navigations,0);
 });

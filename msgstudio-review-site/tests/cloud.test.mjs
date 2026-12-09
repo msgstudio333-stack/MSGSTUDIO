@@ -17,8 +17,8 @@ test('packaged Worker serves its embedded homepage and enforces the same API bou
   }
   const head=await worker.fetch(new Request('https://msgstudio.test/about/',{method:'HEAD'}),f.env);assert.equal(head.status,200);assert.equal(await head.text(),'');
   const site=await worker.fetch(new Request('https://msgstudio.test/api/site'),f.env);assert.equal((await site.json()).menus.find(menu=>menu.id==='about').href,'/about/');
-  const contentSite=await worker.fetch(new Request('https://msgstudio.test/api/site'),f.env);assert.equal((await contentSite.json()).menus.find(menu=>menu.id==='content').href,'/content/');
-  const goodsSite=await worker.fetch(new Request('https://msgstudio.test/api/site'),f.env);assert.equal((await goodsSite.json()).menus.find(menu=>menu.id==='goods').href,'/goods/');
+  const contentSite=await worker.fetch(new Request('https://msgstudio.test/api/site'),f.env);assert.equal((await contentSite.json()).menus.find(menu=>menu.id==='business').children.find(menu=>menu.id==='content').href,'/content/');
+  const goodsSite=await worker.fetch(new Request('https://msgstudio.test/api/site'),f.env);assert.equal((await goodsSite.json()).menus.find(menu=>menu.id==='business').children.find(menu=>menu.id==='goods').href,'/goods/');
   const status=await worker.fetch(new Request('https://msgstudio.test/api/auth/status'),f.env);assert.equal(status.status,200);assert.equal((await status.json()).configured,true);
   assert.equal((await worker.fetch(new Request('https://msgstudio.test/api/admin/state'),f.env)).status,401);
 });

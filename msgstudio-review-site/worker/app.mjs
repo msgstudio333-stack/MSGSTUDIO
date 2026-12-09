@@ -53,7 +53,7 @@ export function createHandler(assets={}){
       }
       // Only the build allowlist is exposed. Neither the Worker nor DB files
       // can be fetched through the public asset router.
-      let assetPath=path==='/'||path==='/index.html'?'/index.html':path==='/about'||path==='/about/'?'/about.html':path==='/content'||path==='/content/'?'/tasty-content.html':path==='/goods'||path==='/goods/'?'/tasty-goods.html':path==='/news'||path==='/news/'?'/news.html':path==='/contact'||path==='/contact/'?'/contact.html':path==='/contact/inquiry'||path==='/contact/inquiry/'?'/inquiry.html':path==='/admin'||path==='/admin/'?'/admin/index.html':/^\/(p|work)\/[a-z0-9-]+$/.test(path)?'/page.html':path;
+      let assetPath=path==='/'||path==='/index.html'?'/index.html':path==='/about'||path==='/about/'?'/about.html':path==='/content'||path==='/content/'?'/tasty-content.html':path==='/goods'||path==='/goods/'?'/tasty-goods.html':path==='/news'||path==='/news/'?'/news.html':path==='/contact'||path==='/contact/'?'/contact.html':path==='/contact/inquiry'||path==='/contact/inquiry/'?'/inquiry.html':path==='/hiring'||path==='/hiring/'?'/hiring.html':path==='/admin'||path==='/admin/'?'/admin/index.html':/^\/(p|work)\/[a-z0-9-]+$/.test(path)?'/page.html':path;
       if(['GET','HEAD'].includes(request.method)&&assets[assetPath]){
         const [type,data,revision]=await siteContent.asset(env,assetPath);headers.set('Content-Type',type);
         const body=type.startsWith('text/html')&&!assetPath.startsWith('/admin/')?await publicHTML(data,revision):Buffer.from(data,'base64');

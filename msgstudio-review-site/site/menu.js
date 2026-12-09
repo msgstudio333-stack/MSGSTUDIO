@@ -20,6 +20,7 @@
       if (!on && entry.panel.contains(document.activeElement)) entry.toggle.focus({ preventScroll: true });
       entry.node.classList.toggle('is-expanded', on);
       entry.toggle.setAttribute('aria-expanded', String(on));
+      entry.node.querySelector('[data-menu-disclosure]')?.setAttribute('aria-expanded', String(on));
       entry.panel.inert = !on;
       entry.panel.setAttribute('aria-hidden', String(!on));
     }
@@ -132,11 +133,12 @@
       if (activeGroup === entry && !entry.node.contains(document.activeElement)) revealGroup(null);
     });
     entry.node.addEventListener('focusin', event => {
-      if (state === 'open' && event.target !== entry.toggle) revealGroup(entry);
+      if (state === 'open' && event.target !== entry.toggle && event.target !== entry.node.querySelector('[data-menu-disclosure]')) revealGroup(entry);
     });
     entry.node.addEventListener('focusout', event => {
       if (!entry.node.contains(event.relatedTarget) && activeGroup === entry) revealGroup(null);
     });
+    entry.node.querySelector('[data-menu-disclosure]')?.addEventListener('click', () => entry.toggle.click());
     entry.toggle.addEventListener('click', () => {
       if (state === 'open') revealGroup(activeGroup === entry ? null : entry);
     });
