@@ -1,6 +1,6 @@
 (() => {
   if(location.protocol!=='https:')return;
-  let revision=document.currentScript?.dataset.siteRevision,busy=false,timer;
+  let revision=document.currentScript?.dataset.siteRevision,menuVersion=document.currentScript?.dataset.menuVersion,busy=false,timer;
   async function poll(){
     clearTimeout(timer);
     if(document.hidden||busy)return;
@@ -9,6 +9,8 @@
       const response=await fetch('/api/site-version',{cache:'no-store',signal:AbortSignal.timeout(5000)});
       if(!response.ok)throw Error('화면 버전 확인 실패');
       const next=await response.json();
+      if(menuVersion!==undefined&&next.menuVersion!==undefined&&menuVersion!==String(next.menuVersion)){location.reload();return;}
+      if(next.menuVersion!==undefined)menuVersion=String(next.menuVersion);
       if(revision&&next.revision!==revision){
         if(next.previousRevision===revision&&next.changedPaths.length&&next.changedPaths.every(path=>path.endsWith('.css'))){
           const changes=[];

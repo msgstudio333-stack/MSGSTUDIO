@@ -7,6 +7,7 @@ import { uploadMedia, serveMedia } from './media.mjs';
 import { createSiteContent } from './site-content.mjs';
 import { inquiryStore } from './inquiries.mjs';
 import { newsFeed, newsArticle } from './news.mjs';
+import { publicNavigation, renderNavigation } from './navigation.mjs';
 const error=(status,message)=>Object.assign(new Error(message),{status});
 const cookie=(request,name)=>(request.headers.get('cookie')??'').match(new RegExp(`(?:^|;\\s*)${name}=([a-f0-9]{64})(?:;|$)`))?.[1];
 const cookieFlags='HttpOnly; Secure; SameSite=Strict;';
@@ -34,27 +35,41 @@ export function createHandler(assets={}){
         try{parsedBody=JSON.parse(Buffer.concat(chunks).toString());}catch{throw error(400,'올바르지 않은 요청입니다.');}
         if(!parsedBody||typeof parsedBody!=='object'||Array.isArray(parsedBody))throw error(400,'올바르지 않은 요청입니다.');return parsedBody;
       }
+      async function readyStore(){
+        if(!env.DB||!env.BUCKET)throw error(503,'저장소 연결을 준비하고 있습니다.');
+        const value=cloudStore(env.DB);
+        if(!initialized.has(env.DB))initialized.set(env.DB,value.initialize().catch(e=>{initialized.delete(env.DB);throw e;}));
+        await initialized.get(env.DB);return value;
+      }
+      async function publicHTML(data,revision){
+        if(env.DB&&env.BUCKET){
+          try{
+            const navigation=await publicNavigation(await readyStore());
+            const value=renderNavigation(Buffer.from(data,'base64').toString(),navigation.menus,path);
+            return siteContent.html(Buffer.from(value).toString('base64'),revision,navigation.menuVersion);
+          }catch{ /* Keep the static navigation available during a storage outage. */ }
+        }
+        return siteContent.html(data,revision);
+      }
       // Only the build allowlist is exposed. Neither the Worker nor DB files
       // can be fetched through the public asset router.
       let assetPath=path==='/'||path==='/index.html'?'/index.html':path==='/about'||path==='/about/'?'/about.html':path==='/content'||path==='/content/'?'/tasty-content.html':path==='/goods'||path==='/goods/'?'/tasty-goods.html':path==='/news'||path==='/news/'?'/news.html':path==='/contact'||path==='/contact/'?'/contact.html':path==='/contact/inquiry'||path==='/contact/inquiry/'?'/inquiry.html':path==='/admin'||path==='/admin/'?'/admin/index.html':/^\/(p|work)\/[a-z0-9-]+$/.test(path)?'/page.html':path;
       if(['GET','HEAD'].includes(request.method)&&assets[assetPath]){
         const [type,data,revision]=await siteContent.asset(env,assetPath);headers.set('Content-Type',type);
-        const body=type.startsWith('text/html')&&!assetPath.startsWith('/admin/')?await siteContent.html(data,revision):Buffer.from(data,'base64');
+        const body=type.startsWith('text/html')&&!assetPath.startsWith('/admin/')?await publicHTML(data,revision):Buffer.from(data,'base64');
         return new Response(request.method==='HEAD'?null:body,{status:200,headers});
       }
       if(!path.startsWith('/api/')&&!path.startsWith('/media/')&&!path.startsWith('/preview/')&&!/^\/news\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(path))throw error(404,'페이지를 찾을 수 없습니다.');
       if(!env.DB||!env.BUCKET)throw error(503,'저장소 연결을 준비하고 있습니다.');
-      const store=cloudStore(env.DB),security=cloudSecurity(store,env);
+      const store=await readyStore(),security=cloudSecurity(store,env);
       // Explicit opt-out only; missing or unexpected settings keep MFA required.
       const mfaRequired=env.MSG_REQUIRE_MFA!=='false';
-      if(!initialized.has(env.DB))initialized.set(env.DB,store.initialize().catch(e=>{initialized.delete(env.DB);throw e;}));
-      await initialized.get(env.DB);
       const {one,all,run,query,db}=store;
       const inquiries=inquiryStore(store);
       async function authenticated(){const token=cookie(request,'msg_session');return !!(token&&security.allowed()&&(!mfaRequired||await security.mfa())&&await one('SELECT hash FROM sessions WHERE hash=? AND expires>?',security.sessionHash(token),Date.now()));}
       const requireAuth=async()=>{if(!await authenticated())throw error(401,'관리자 로그인이 필요합니다.');};
       async function state(){return {admin:security.admin(),documents:await store.documents(true),menus:await store.menus(),media:(await all('SELECT * FROM media ORDER BY created DESC')).map(row=>({...row,url:`/media/${row.id}`})),inquiryCounts:await inquiries.counts()};}
-      async function publicState(){const documents=await store.publicDocuments();const menus=(await store.menus()).items.filter(item=>item.visible&&(item.kind!=='page'||documents.some(doc=>doc.id===item.target&&doc.kind==='page'))).map(item=>({...item,href:item.kind==='page'?`/p/${documents.find(doc=>doc.id===item.target).slug}`:item.kind==='section'?(['about','contact','content','goods','news'].includes(item.target)?`/${item.target}/`:`/#${item.target}`):item.target}));return {documents,menus};}
+      async function publicState(){return publicNavigation(store);}
       async function session(){const token=randomBytes(32).toString('hex');await db.batch([query('DELETE FROM sessions WHERE expires<?',Date.now()),query('INSERT INTO sessions(hash,expires) VALUES(?,?)',security.sessionHash(token),Date.now()+28800000)]);headers.append('Set-Cookie',`msg_session=${token}; ${cookieFlags} Path=/; Max-Age=28800`);headers.append('Set-Cookie',`msg_challenge=; ${cookieFlags} Path=/api/auth; Max-Age=0`);}
       if(path==='/api/auth/status'&&request.method==='GET'){const signedIn=await authenticated(),pending=mfaRequired?await security.challenge(cookie(request,'msg_challenge')):null;return send(200,{configured:security.allowed(),registrationOpen:false,authenticated:signedIn,stage:signedIn?'complete':pending?.purpose??'login',admin:signedIn?security.admin():null});}
       if(path==='/api/auth/setup')throw error(403,'웹에서 관리자 계정을 만들 수 없습니다.');
@@ -102,13 +117,13 @@ export function createHandler(assets={}){
       const articlePath=path.match(/^\/news\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
       if(articlePath&&['GET','HEAD'].includes(request.method)){
         const found=(await store.publicDocuments()).some(doc=>doc.kind==='news'&&doc.slug===articlePath[1]);
-        const [type,data,revision]=await siteContent.asset(env,'/news.html');headers.set('Content-Type',type);return new Response(request.method==='HEAD'?null:await siteContent.html(data,revision),{status:found?200:404,headers});
+        const [type,data,revision]=await siteContent.asset(env,'/news.html');headers.set('Content-Type',type);return new Response(request.method==='HEAD'?null:await publicHTML(data,revision),{status:found?200:404,headers});
       }
       if(path==='/api/news'&&['GET','HEAD'].includes(request.method))return send(200,newsFeed(await store.publicDocuments(),url.searchParams));
       const newsMatch=path.match(/^\/api\/news\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
       if(newsMatch&&['GET','HEAD'].includes(request.method)){const article=newsArticle(await store.publicDocuments(),newsMatch[1]);if(!article)throw error(404,'공개된 뉴스를 찾을 수 없습니다.');return send(200,article);}
       if(path==='/api/site'&&request.method==='GET')return send(200,await publicState());
-      if(path==='/api/site-version'&&request.method==='GET')return send(200,await siteContent.status(store));
+      if(path==='/api/site-version'&&request.method==='GET')return send(200,{...await siteContent.status(store),menuVersion:(await store.menus()).version});
       if(path==='/api/inquiries'&&request.method==='POST'){
         const result=await inquiries.submit(await json(),request,env,security);
         return send(result.status,result.receipt);

@@ -21,7 +21,7 @@ const manifest=JSON.parse(await readFile(resolve(root,'.openai/hosting.json'),'u
 if(manifest.static||manifest.d1!=='DB'||manifest.r2!=='BUCKET')throw Error('Worker와 저장소 구성을 확인해 주세요.');
 const cryptoImport="import { randomBytes, randomUUID, scryptSync, timingSafeEqual, createHash, createHmac, createCipheriv, createDecipheriv } from 'node:crypto';\nimport { Buffer } from 'node:buffer';\n";
 let output=cryptoImport+`const EMBEDDED_ASSETS=${JSON.stringify(assets)};\n`;
-for(const file of ['studio/shared/media-utils.js',...['model','store','security','media','site-content','inquiries','news','app'].map(name=>`worker/${name}.mjs`)])output+=(await readFile(resolve(root,file),'utf8')).replace(/^import .+;\r?\n/gm,'').replace(/\bexport (?=(?:async )?(?:const|function|class)\b)/g,'')+'\n';
+for(const file of ['studio/shared/media-utils.js',...['model','store','security','media','site-content','navigation','inquiries','news','app'].map(name=>`worker/${name}.mjs`)])output+=(await readFile(resolve(root,file),'utf8')).replace(/^import .+;\r?\n/gm,'').replace(/\bexport (?=(?:async )?(?:const|function|class)\b)/g,'')+'\n';
 await rm(dist,{recursive:true,force:true});await mkdir(resolve(dist,'server'),{recursive:true});await mkdir(resolve(dist,'.openai'),{recursive:true});
 await writeFile(resolve(dist,'server/index.js'),output);await copyFile(resolve(root,'.openai/hosting.json'),resolve(dist,'.openai/hosting.json'));
 console.log(`Worker 빌드 완료: 공개 파일 ${Object.keys(assets).length}개를 명시적으로 포함했습니다. 관리자 데이터와 인증 비밀값은 포함하지 않습니다.`);
