@@ -35,7 +35,7 @@ body.design-open { overflow:hidden; }
   .design-card:is(:hover,:focus-visible) .design-card-visual { transform:scale(1.2); }
   .design-card:is(:hover,:focus-visible) .design-hover-image,.design-card:is(:hover,:focus-visible) .design-card-meta { opacity:1; }
 }
-@media(min-width:1921px) { .design-layout { max-width:2100px; margin-inline:auto; }.design-categories button { font-size:188px; } }
+@media(min-width:1921px) { .design-layout { max-width:2100px; margin-inline:auto; }.design-categories button { font-size:178px; } }
 @media(max-width:1499px) { .design-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }.design-layout { padding-right:5vw; grid-template-columns:minmax(195px,21vw) minmax(0,1fr); }.design-categories button { font-size:clamp(110px,12vw,175px); }.design-sidebar-note { margin-top:24px; }.design-sidebar { top:130px; padding-top:28px; } }
 @media(max-width:1099px) { .design-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }.design-layout { grid-template-columns:175px minmax(0,1fr); padding-right:24px; }.design-categories button { font-size:112px; }.design-header { padding-inline:25px; }.design-sidebar-note { margin-top:25px; }.design-project-hero { padding:90px 8vw 45px; gap:5vw; } }
 @media(max-width:767px) {
