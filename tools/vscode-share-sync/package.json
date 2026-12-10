@@ -1,0 +1,55 @@
+{
+  "name": "msgstudio-github-preview",
+  "displayName": "MSGSTUDIO GitHub Preview",
+  "description": "Connect saved HTML/CSS in the MSGSTUDIO GitHub virtual workspace to its existing local shared-preview server.",
+  "version": "1.0.0",
+  "publisher": "msgstudio-local",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.cjs",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onUri",
+    "onCommand:msgstudio.preview.sync"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": {
+      "supported": true
+    },
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "msgstudio.preview.sync",
+        "title": "MSGSTUDIO: Sync GitHub HTML/CSS"
+      },
+      {
+        "command": "msgstudio.preview.status",
+        "title": "MSGSTUDIO: Show Shared Preview Status"
+      }
+    ],
+    "configuration": {
+      "title": "MSGSTUDIO Preview",
+      "properties": {
+        "msgstudio.preview.localProjectPath": {
+          "type": "string",
+          "default": "/Users/msgstudio/Downloads/msgstudio"
+        },
+        "msgstudio.preview.nodePath": {
+          "type": "string",
+          "default": "/usr/local/bin/node"
+        }
+      }
+    }
+  }
+}
