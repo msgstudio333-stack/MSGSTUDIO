@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { hash } from './security.mjs';
+import { inquiryEmail, inquiryMailer } from './inquiry-mail.mjs';
 
 const inquiryError = (status, message) => Object.assign(new Error(message), { status });
 const inquiryServices = ['BX', 'UX', 'Web', 'CIP', 'Video', 'Package', '상담 필요'];
@@ -21,10 +22,11 @@ export function validateInquiry(input) {
   return value;
 }
 
-export function inquiryStore(store) {
+export function inquiryStore(store, env = {}) {
+  const mailer=inquiryMailer(store,env);
   const retention = 180 * 86400000;
-  const purge = () => store.run('DELETE FROM inquiries WHERE expires<=?', Date.now());
-  const map = row => ({ id: row.id, reference: row.reference, ...JSON.parse(row.data), status: row.status, createdAt: row.created, expiresAt: row.expires });
+  const purge = async () => { await store.run('DELETE FROM inquiries WHERE expires<=?', Date.now()); await store.run("DELETE FROM settings WHERE key LIKE 'inquiry-mail:%' AND json_extract(data,'$.expiresAt')<=?",Date.now()); };
+  const map = row => ({ id: row.id, reference: row.reference, ...JSON.parse(row.data), status: row.status, createdAt: row.created, expiresAt: row.expires, notification: mailer.summary(row.mail_data ? JSON.parse(row.mail_data) : null) });
   async function submit(input, request, env, security) {
     if (typeof input.submissionId !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(input.submissionId) || (input.website !== undefined && input.website !== '')) throw inquiryError(422, '문의 양식을 다시 확인해 주세요.');
     const value = validateInquiry(input), data = JSON.stringify(value);
@@ -45,6 +47,8 @@ export function inquiryStore(store) {
       if (saved?.data !== data) throw inquiryError(409, '이미 접수된 문의입니다. 새 문의를 작성해 주세요.');
       return { status: 200, receipt: { reference: saved.reference } };
     }
+    // A notification failure must never turn an already-stored inquiry into an error.
+    try { await mailer.deliver(input.submissionId); } catch { /* Saved inquiries remain available to the admin. */ }
     return { status: 201, receipt: { reference } };
   }
   async function list(before) {
@@ -53,8 +57,8 @@ export function inquiryStore(store) {
     const [stamp, id] = before === null ? [Number.MAX_SAFE_INTEGER, '~'] : before.split(':');
     const cursor = Number(stamp);
     if (!Number.isSafeInteger(cursor) || cursor < 0) throw inquiryError(422, '목록 주소를 확인해 주세요.');
-    const rows = await store.all('SELECT * FROM inquiries WHERE (created<? OR (created=? AND id<?)) AND expires>? ORDER BY created DESC,id DESC LIMIT 51', cursor, cursor, id, Date.now());
-    return { inquiries: rows.slice(0, 50).map(map), next: rows.length > 50 ? `${rows[49].created}:${rows[49].id}` : null };
+    const rows = await store.all("SELECT inquiries.*,mail.data AS mail_data FROM inquiries LEFT JOIN settings mail ON mail.key='inquiry-mail:'||inquiries.id WHERE (created<? OR (created=? AND id<?)) AND expires>? ORDER BY created DESC,id DESC LIMIT 51", cursor, cursor, id, Date.now());
+    return { inquiries: rows.slice(0, 50).map(map), email: {configured:mailer.configured,recipient:mailer.recipient}, next: rows.length > 50 ? `${rows[49].created}:${rows[49].id}` : null };
   }
   async function counts() {
     return await store.one("SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN status='new' THEN 1 ELSE 0 END),0) AS unread FROM inquiries WHERE expires>?", Date.now());
@@ -65,5 +69,10 @@ export function inquiryStore(store) {
     if (!result.meta.changes) throw inquiryError(404, '문의를 찾을 수 없습니다.');
     return { ok: true };
   }
-  return { submit, list, counts, update };
+  async function emailPreview(id) {
+    const row=await store.one('SELECT * FROM inquiries WHERE id=? AND expires>?',id,Date.now());
+    if(!row)throw inquiryError(404,'문의를 찾을 수 없습니다.');
+    return {...inquiryEmail(map(row),env.MSG_PUBLIC_ORIGIN),recipient:mailer.recipient};
+  }
+  return { submit, list, counts, update, emailPreview, sendEmail: mailer.deliver };
 }

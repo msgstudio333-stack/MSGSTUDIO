@@ -65,7 +65,7 @@ export function createHandler(assets={}){
       // Explicit opt-out only; missing or unexpected settings keep MFA required.
       const mfaRequired=env.MSG_REQUIRE_MFA!=='false';
       const {one,all,run,query,db}=store;
-      const inquiries=inquiryStore(store);
+      const inquiries=inquiryStore(store,env);
       async function authenticated(){const token=cookie(request,'msg_session');return !!(token&&security.allowed()&&(!mfaRequired||await security.mfa())&&await one('SELECT hash FROM sessions WHERE hash=? AND expires>?',security.sessionHash(token),Date.now()));}
       const requireAuth=async()=>{if(!await authenticated())throw error(401,'관리자 로그인이 필요합니다.');};
       async function state(){return {admin:security.admin(),documents:await store.documents(true),menus:await store.menus(),media:(await all('SELECT * FROM media ORDER BY created DESC')).map(row=>({...row,url:`/media/${row.id}`})),inquiryCounts:await inquiries.counts()};}
@@ -131,6 +131,9 @@ export function createHandler(assets={}){
       if(path.startsWith('/api/admin/')){
         await requireAuth();
         if(path==='/api/admin/inquiries'&&request.method==='GET')return send(200,await inquiries.list(url.searchParams.get('before')));
+        const inquiryMailMatch=path.match(/^\/api\/admin\/inquiries\/([a-f0-9-]{36})\/(email|email-preview)$/);
+        if(inquiryMailMatch?.[2]==='email-preview'&&request.method==='GET')return send(200,await inquiries.emailPreview(inquiryMailMatch[1]));
+        if(inquiryMailMatch?.[2]==='email'&&request.method==='POST')return send(200,await inquiries.sendEmail(inquiryMailMatch[1]));
         const inquiryMatch=path.match(/^\/api\/admin\/inquiries\/([a-f0-9-]{36})$/);
         if(inquiryMatch&&request.method==='PUT')return send(200,await inquiries.update(inquiryMatch[1],(await json()).status));
         if(path==='/api/admin/site-content'&&request.method==='GET')return send(200,await siteContent.status(store,true));

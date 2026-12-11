@@ -64,16 +64,25 @@ test('admin pagination keeps equal timestamps and expiry removes old private rec
   assert.equal(f.DB.sqlite.prepare("SELECT COUNT(*) AS count FROM inquiries WHERE reference='expired'").get().count,0);
 });
 
-test('review and inbox render submitted text safely without turning messages into HTML',async()=>{
+test('inbox opens private details in a modal, escapes messages and previews mail only on demand',async()=>{
   const client=await readFile(new URL('../site/inquiry.js',import.meta.url),'utf8');
   assert.match(client,/text\.textContent = value/);assert.doesNotMatch(client,/\.innerHTML\s*=/);
   const source=await readFile(new URL('../studio/admin/inquiries.js',import.meta.url),'utf8');
   const {escapeHTML}=await import('../studio/shared/render.js');
-  let html='';const root={isConnected:true,addEventListener(){},querySelector(){return null;},set innerHTML(value){html=value;},get innerHTML(){return html;}};
+  const row={...submission(),id:randomUUID(),reference:'test',project:'<img src=x onerror=alert(1)>',brief:'<script>bad()</script>',status:'new',createdAt:Date.now(),expiresAt:Date.now()+1000};
+  const handlers={},nodes=new Map();let shown=false,focused=false,closed=false;
+  const node=key=>{if(!nodes.has(key))nodes.set(key,{innerHTML:'',textContent:'',disabled:false,hidden:false,classList:{toggle(){}},addEventListener(name,fn){this.events??={};this.events[name]=fn;},querySelector(selector){return node(key+' '+selector);},focus(){focused=true;}});return nodes.get(key);};
+  const dialog=node('.inquiry-dialog');dialog.showModal=()=>{shown=true;};dialog.close=()=>{closed=true;};
+  const root={isConnected:true,innerHTML:'',addEventListener(name,fn){handlers[name]=fn;},querySelector:node,querySelectorAll(){return [];}};
   const moduleSource=source.replace("import { escapeHTML as e } from '/shared/render.js';",'const e=globalThis.escapeHTML;');
-  const {runInNewContext}=await import('node:vm');
-  const context={escapeHTML,Date,encodeURIComponent,document:{},console};
+  const {runInNewContext}=await import('node:vm');const context={escapeHTML,Date,encodeURIComponent,console};
   runInNewContext(moduleSource.replace('export async function mountInquiries','async function mountInquiries')+'\nglobalThis.mount=mountInquiries;',context);
-  await context.mount(root,async()=>({inquiries:[{...submission(),id:randomUUID(),reference:'test',project:'<img src=x onerror=alert(1)>',brief:'<script>bad()</script>',status:'new',createdAt:Date.now(),expiresAt:Date.now()+1000}],next:null}),async()=>{});
-  assert.match(html,/&lt;img/);assert.match(html,/&lt;script/);assert.doesNotMatch(html,/<img src=x|<script>/);
+  const calls=[];
+  await context.mount(root,async path=>{calls.push(path);return path.endsWith('email-preview')?{html:'<p>safe preview</p>'}:{inquiries:[row],next:null,email:{configured:false,recipient:'admin@example.com'}};},async()=>{});
+  assert.match(node('[data-inquiry-list]').innerHTML,/&lt;img/);
+  const click=async(dataset,attribute)=>handlers.click({target:{closest(){return {dataset,hasAttribute(name){return name===attribute;}};}}});
+  await click({inquiryOpen:row.id},'data-inquiry-open');assert.ok(shown);assert.match(node('[data-inquiry-detail]').innerHTML,/&lt;script/);assert.doesNotMatch(node('[data-inquiry-detail]').innerHTML,/<script>/);
+  assert.equal(calls.length,1);await click({},'data-email-preview');assert.equal(calls.at(-1),`/api/admin/inquiries/${row.id}/email-preview`);assert.equal(node('[data-email-preview-panel] iframe').srcdoc,'<p>safe preview</p>');
+  assert.match(node('[data-inquiry-detail]').innerHTML,/sandbox=""/);
+  await click({},'data-inquiry-close');assert.ok(closed);assert.ok(focused);
 });
