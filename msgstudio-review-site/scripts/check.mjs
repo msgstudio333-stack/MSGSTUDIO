@@ -39,14 +39,14 @@ const about=await readFile(resolve(dist,'about.html'),'utf8'),aboutIds=new Set([
 for(const [,url] of about.matchAll(/(?:src|href)="([^"]+)"/g)){
   if(url.startsWith('#'))assert.ok(aboutIds.has(url.slice(1)),`About 내부 링크 대상: ${url}`);
   else if(url.startsWith('/#'))assert.ok(ids.has(fragmentID(url.slice(2))),`About에서 홈으로 연결되는 대상: ${url}`);
-  else assert.ok(siteFiles.includes(url.slice(1))||studioFiles.includes(url.slice(1))||publicPage(url),`About 공개 파일 참조: ${url}`);
+  else assert.ok(siteFiles.includes(url.replace(/^\//,''))||studioFiles.includes(url.slice(1))||publicPage(url),`About 공개 파일 참조: ${url}`);
 }
 for(const file of ['contact.html','inquiry.html','tasty-content.html','tasty-goods.html','news.html']){
   const page=await readFile(resolve(dist,file),'utf8'),pageIds=new Set([...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
   for(const [,url] of page.matchAll(/(?:src|href)="([^"]+)"/g)){
     if(url.startsWith('#'))assert.ok(pageIds.has(url.slice(1)),`${file} 내부 링크: ${url}`);
     else if(url.startsWith('/#'))assert.ok(ids.has(fragmentID(url.slice(2))),`${file} 홈 링크: ${url}`);
-    else assert.ok(siteFiles.includes(url.slice(1))||studioFiles.includes(url.slice(1))||publicPage(url),`${file} 공개 파일 참조: ${url}`);
+    else assert.ok(siteFiles.includes(url.replace(/^\//,''))||studioFiles.includes(url.slice(1))||publicPage(url),`${file} 공개 파일 참조: ${url}`);
   }
 }
 assert.ok(!ids.has('contact'),'홈 Contact 영역은 별도 페이지로 이동해야 합니다.');

@@ -72,7 +72,8 @@ export function createSiteContent(assets){
     const value=Buffer.from(data,'base64').toString();
     if(!/<\/body>/i.test(value)||!assets['/site-sync.js'])return value;
     const wheel = assets['/wheel-scroll.js'] ? '<script defer src="/wheel-scroll.js"></script>' : '';
-    return value.replace(/<\/body>/i,`${wheel}<script defer src="/site-sync.js" data-site-revision="${revision}"${menuVersion===undefined?'':' data-menu-version="'+menuVersion+'"'}></script></body>`);
+    // Nested hosted routes need the absolute script injected below.
+    return value.replace('<script defer src="wheel-scroll.js"></script>', '').replace(/<\/body>/i,`${wheel}<script defer src="/site-sync.js" data-site-revision="${revision}"${menuVersion===undefined?'':' data-menu-version="'+menuVersion+'"'}></script></body>`);
   }
   return {asset,html,status,publish};
 }
