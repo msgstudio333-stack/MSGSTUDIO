@@ -20,7 +20,7 @@ export function renderNavigation(html,menus,currentPath='/'){
       else if(--depth===0){
         const block=inner.slice(start,tag.index+tag[0].length);
         const key=block.match(/data-menu-group="([^"]+)"/)?.[1]??(block.includes('href="/about/"')?'about':null);
-        if(key)templates.set(key,block);
+        if(key && key!=='news')templates.set(key,block);
       }
     }
     const output=menus.map((item,index)=>{
