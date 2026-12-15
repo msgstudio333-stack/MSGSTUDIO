@@ -5,7 +5,7 @@ import { totp } from '../worker/security.mjs';
 
 test('packaged Worker serves its embedded homepage and enforces the same API boundary',async t=>{
   const f=fixture();t.after(()=>f.close());const {default:worker}=await import('../dist/server/index.js');
-  const home=await worker.fetch(new Request('https://msgstudio.test/'),f.env);assert.equal(home.status,200);assert.match(await home.text(),/class="footer-admin" href="\/admin\/"/);
+  const home=await worker.fetch(new Request('https://msgstudio.test/'),f.env);assert.equal(home.status,200);assert.ok((await home.text()).includes('class="footer-admin" href="https://msgstudio.workspace-478582.chatgpt.site/admin/"'));
   for(const path of ['/about','/about/','/about.html']){
     const about=await worker.fetch(new Request(`https://msgstudio.test${path}`),f.env);assert.equal(about.status,200);assert.match(await about.text(),/<title>[^<]+<\/title>/);
   }
@@ -25,7 +25,7 @@ test('packaged Worker serves its embedded homepage and enforces the same API bou
 
 test('hosted routes keep homepage public, close registration and reject unauthenticated writes',async t=>{
   const f=fixture();t.after(()=>f.close());const c=f.client();
-  assert.equal((await c.call('/')).status,200);assert.match((await c.call('/')).text,/href="\/admin\/"/);
+  assert.equal((await c.call('/')).status,200);assert.ok((await c.call('/')).text.includes('href="https://msgstudio.workspace-478582.chatgpt.site/admin/"'));
   assert.equal((await c.call('/admin/')).status,200);
   assert.deepEqual((await c.call('/api/auth/status')).data,{configured:true,registrationOpen:false,authenticated:false,stage:'login',admin:null});
   assert.equal((await c.call('/api/auth/setup','POST',{})).status,403);
