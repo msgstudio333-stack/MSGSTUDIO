@@ -68,12 +68,19 @@ export function createSiteContent(assets){
     }
     return status(store,true);
   }
+  function hostedPaths(data){
+    // GitHub Pages serves flat documents. Hosted pages also use nested routes.
+    return Buffer.from(data,'base64').toString()
+      .replace(/(src|href)="msgstudio-review-site\/studio\/shared\//g, '$1="/shared/')
+      .replace(/(src|href)="(assets\/[^"]+|[\w.-]+\.(?:css|js))"/g,
+        (tag,attr,file)=>file==='wheel-scroll.js'||!assets['/'+file]?tag:attr+'="/'+file+'"');
+  }
   async function html(data,revision='base:'+baseRevision,menuVersion){
-    const value=Buffer.from(data,'base64').toString();
+    const value=hostedPaths(data);
     if(!/<\/body>/i.test(value)||!assets['/site-sync.js'])return value;
     const wheel = assets['/wheel-scroll.js'] ? '<script defer src="/wheel-scroll.js"></script>' : '';
     // Nested hosted routes need the absolute script injected below.
     return value.replace('<script defer src="wheel-scroll.js"></script>', '').replace(/<\/body>/i,`${wheel}<script defer src="/site-sync.js" data-site-revision="${revision}"${menuVersion===undefined?'':' data-menu-version="'+menuVersion+'"'}></script></body>`);
   }
-  return {asset,html,status,publish};
+  return {asset,html,hostedPaths,status,publish};
 }

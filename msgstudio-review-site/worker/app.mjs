@@ -25,6 +25,12 @@ export function createHandler(assets={}){
         if(request.headers.get('origin')!==url.origin||request.headers.get('x-msgstudio')!=='studio')throw error(403,'같은 사이트에서 요청해 주세요.');
         if(!(path==='/api/admin/upload-file'&&request.method==='POST')&&!(request.headers.get('content-type')??'').startsWith('application/json'))throw error(415,'JSON 요청이 필요합니다.');
       }
+      // Public read-only resources only. No cookie sharing or admin preflight.
+      if(request.method==='GET' && request.headers.get('Origin')==='https://msgstudio333-stack.github.io' &&
+          /^\/api\/(?:site|news(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?)$/.test(path)){
+        headers.set('Access-Control-Allow-Origin','https://msgstudio333-stack.github.io');
+        headers.append('Vary','Origin');
+      }
       let parsedBody;
       async function json(){
         if(parsedBody!==undefined)return parsedBody;
@@ -177,7 +183,7 @@ export function createHandler(assets={}){
       }
       if(!['GET','HEAD'].includes(request.method))throw error(405,'지원하지 않는 요청입니다.');
       if(/^\/preview\/(page|project|news)\/[a-zA-Z0-9-]+$/.test(path)){
-        await requireAuth();const [type,data]=assets[path.startsWith('/preview/news/')?'/news.html':'/page.html'];headers.set('Content-Type',type);return new Response(request.method==='HEAD'?null:Buffer.from(data,'base64'),{status:200,headers});
+        await requireAuth();const [type,data]=assets[path.startsWith('/preview/news/')?'/news.html':'/page.html'];headers.set('Content-Type',type);return new Response(request.method==='HEAD'?null:siteContent.hostedPaths(data),{status:200,headers});
       }
       if(path.startsWith('/media/')){
         const id=path.slice(7);if(!/^[a-f0-9-]+\.(png|jpg|webp|gif|mp4|webm)$/.test(id))throw error(404,'파일을 찾을 수 없습니다.');

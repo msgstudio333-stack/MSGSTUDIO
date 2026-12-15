@@ -1,14 +1,17 @@
-import { escapeHTML as e } from '/shared/render.js';
-import { newsLabels, newsCard, newsURL, renderNewsArticle } from '/shared/news.js';
+import { shared, pages, publicFetch, publicMarkup, updateLinks, pageURL } from './public-site.js';
+const {escapeHTML:e} = await import(shared+'render.js');
+const {newsLabels, newsCard:card, newsURL, renderNewsArticle:articleHTML} = await import(shared+'news.js');
+const newsCard = (...args) => publicMarkup(card(...args));
+const renderNewsArticle = article => publicMarkup(articleHTML(article));
 const $=selector=>document.querySelector(selector);
 const params=new URLSearchParams(location.search);
 function listURL(patch={},anchor=true){
   const query=new URLSearchParams(location.search);for(const [key,value] of Object.entries(patch)){if(!value||value==='All'||key==='page'&&value===1)query.delete(key);else query.set(key,String(value));}
   return '/news/'+(query.size?'?'+query.toString():'')+(anchor?'#news-results':'');
 }
-async function getJSON(path){const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(10000)});let data;try{data=await response.json();}catch{throw Error('소식을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');}if(!response.ok)throw Error(data.error||'소식을 불러오지 못했습니다.');return data;}
+async function getJSON(path){const response=await publicFetch(path,{cache:'no-store',signal:AbortSignal.timeout(10000)});let data;try{data=await response.json();}catch{throw Error('소식을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');}if(!response.ok)throw Error(data.error||'소식을 불러오지 못했습니다.');return data;}
 function rememberList(){try{sessionStorage.setItem('msgstudio-news-list',location.pathname+location.search+'#news-results');}catch{}}
-function lastList(){try{const saved=new URL(sessionStorage.getItem('msgstudio-news-list')||'/news/',location.origin);if(saved.origin===location.origin&&saved.pathname==='/news/')return saved.pathname+saved.search+saved.hash;}catch{}return '/news/';}
+function lastList(){try{const saved=new URL(sessionStorage.getItem('msgstudio-news-list')||'/news/',location.origin);if(saved.origin===location.origin&&saved.pathname===(pages?location.pathname:'/news/'))return saved.pathname+saved.search+saved.hash;}catch{}return '/news/';}
 async function list(){
   rememberList();
   const query=params.get('q')??'',tag=params.get('tag')??'',category=params.get('category')??'All',sort=params.get('sort')??'latest';
@@ -44,11 +47,14 @@ async function detail(parts){
     $('[data-news-article]').innerHTML=renderNewsArticle(article);
     $('[data-news-detail-actions]').hidden=false;$('[data-news-back]').href=lastList();
     $('[data-news-copy]').hidden=preview;
-    $('[data-news-copy]').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.origin+newsURL(article));$('[data-news-copy-status]').textContent='링크를 복사했습니다.';}catch{$('[data-news-copy-status]').textContent='주소창의 링크를 복사해 주세요.';}});
+    $('[data-news-copy]').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(pages?pageURL(newsURL(article)):location.origin+newsURL(article));$('[data-news-copy-status]').textContent='링크를 복사했습니다.';}catch{$('[data-news-copy-status]').textContent='주소창의 링크를 복사해 주세요.';}});
     const siblings=$('[data-news-siblings]');siblings.hidden=!previous&&!next;siblings.innerHTML=[[previous,'이전 소식'],[next,'다음 소식']].map(([item,label])=>item?`<a href="${e(newsURL(item))}"><span>${label}</span><strong>${e(item.title)}</strong></a>`:'<span></span>').join('');
     const relatedSection=$('[data-news-related]');relatedSection.hidden=!related?.length;$('[data-news-related-grid]').innerHTML=(related??[]).map(item=>newsCard(item,'h3')).join('');
   }catch(error){document.title='뉴스를 찾을 수 없습니다 — MSGSTUDIO';$('[data-news-article]').innerHTML=`<div class="news-empty news-pad"><h1>뉴스를 열 수 없습니다.</h1><p>${e(error.message)}</p><a href="/news/">뉴스 목록으로 돌아가기</a></div>`;}
 }
 document.querySelectorAll('[data-year]').forEach(node=>{node.textContent=new Date().getFullYear();});
-const parts=location.pathname.split('/').filter(Boolean);
+const slug=params.get('article');
+const parts=pages ? (slug && /^[a-z0-9-]+$/.test(slug) ? ['news',slug] : ['news']) : location.pathname.split('/').filter(Boolean);
 if(parts[0]==='preview'&&parts[1]==='news'||parts[0]==='news'&&parts.length>1)await detail(parts);else await list();
+
+if (pages) updateLinks(document);

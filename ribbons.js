@@ -51,7 +51,7 @@
   function loadPhysics() {
     if (!library) library = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = '/assets/matter-0.20.0.min.js';
+      script.src = (globalThis.location?.origin === 'https://msgstudio333-stack.github.io' ? './' : '/') + 'assets/matter-0.20.0.min.js';
       script.onload = () => window.Matter ? resolve(window.Matter) : reject(Error('Physics unavailable'));
       script.onerror = reject;
       document.head.append(script);

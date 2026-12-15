@@ -1,8 +1,12 @@
 /* Shared menu motion for Home, About and the Design gallery. */
-(() => {
+(async () => {
   'use strict';
   const menu = document.querySelector('#site-menu');
   if (!menu) return;
+  if (location.origin === 'https://msgstudio333-stack.github.io') {
+    try { await (await import('./public-site.js')).initNavigation(menu); }
+    catch { /* Leave the static menu usable when the CMS is unavailable. */ }
+  }
   const triggers = [...document.querySelectorAll('[aria-controls="site-menu"]')];
   const closeButton = menu.querySelector('.menu-close');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

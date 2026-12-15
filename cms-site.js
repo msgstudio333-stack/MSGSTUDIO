@@ -1,16 +1,16 @@
-import { renderDocument, imageURL, escapeHTML as e } from '/shared/render.js';
+import { shared, siteData, publicMarkup, mediaURL, pageURL } from './public-site.js';
+const { renderDocument, imageURL, escapeHTML:e } = await import(shared+'render.js');
 function coverPlaceholder(title){const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="969" viewBox="0 0 600 969"><rect width="600" height="969" fill="#ff7314"/><text x="35" y="55" font-family="Arial" font-size="14">MSGSTUDIO / PORTFOLIO</text><text x="35" y="180" font-family="Arial" font-size="44" font-weight="bold">${e(title.slice(0,19))}</text><text x="35" y="240" font-family="Arial" font-size="44" font-weight="bold">${e(title.slice(19,38))}</text><text x="35" y="900" font-family="Arial" font-size="16">TASTY EVERYTHING.</text></svg>`;return `data:image/svg+xml,${encodeURIComponent(svg)}`;}
 export async function connectPortfolio(fallback){
-  const response=await fetch('/api/site',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error('CMS 연결 실패');
-  const data=await response.json();if(!Array.isArray(data.documents))throw Error('CMS 응답 확인 필요');
+  const data=await siteData();if(!Array.isArray(data.documents))throw Error('CMS 응답 확인 필요');
   const projects=data.documents.filter(doc=>doc.kind==='project'&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(doc.slug)&&typeof doc.title==='string').map((doc,index)=>{
     const base=fallback.find(item=>item.slug===doc.id||item.slug===doc.slug);
     const blockImage=doc.blocks?.map(block=>block.type==='image'?block.src:block.type==='video'?block.poster:block.type==='gallery'?block.images[0]?.src:'').find(imageURL);
-    const realCover=imageURL(doc.cover)||imageURL(blockImage),cover=realCover||base?.cover||coverPlaceholder(doc.title);
-    return {...base,slug:doc.slug,title:doc.title,summary:doc.summary,category:doc.category,cover,hover:realCover||base?.hover||cover,background:base?.background||'#ff7314',ink:base?.ink||'#171717',cms:doc.customized?doc:null,coverLabel:realCover?'PROJECT PREVIEW':base?'COVER PREVIEW\n실제 작업 이미지 등록 예정':'커버 이미지 등록 예정'};
+    const realCover=mediaURL(imageURL(doc.cover)||imageURL(blockImage)),cover=realCover||base?.cover||coverPlaceholder(doc.title);
+    return {...base,publicURL:pageURL('/work/'+doc.slug),slug:doc.slug,title:doc.title,summary:doc.summary,category:doc.category,cover,hover:realCover||base?.hover||cover,background:base?.background||'#ff7314',ink:base?.ink||'#171717',cms:doc.customized?doc:null,coverLabel:realCover?'PROJECT PREVIEW':base?'COVER PREVIEW\n실제 작업 이미지 등록 예정':'커버 이미지 등록 예정'};
   });
   syncHomepage(projects);
-  return {projects,documents:data.documents,renderDocument};
+  return {projects,documents:data.documents,renderDocument:(...args)=>publicMarkup(renderDocument(...args))};
 }
 function syncHomepage(projects){
   const list=document.querySelector('.work-index-list');

@@ -33,20 +33,20 @@ const projectSlugs=new Set([...html.matchAll(/\bdata-slug="([^"]+)"/g)].map(m=>m
 for(const m of html.matchAll(/(?:src|href)="([^"]+)"/g)){
   if(m[1].startsWith('#design/'))assert.ok(projectSlugs.has(m[1].slice('#design/'.length)),`프로젝트 상세 주소: ${m[1]}`);
   else if(m[1].startsWith('#'))assert.ok(ids.has(fragmentID(m[1].slice(1))),`내부 링크 대상: ${m[1]}`);
-  else assert.ok(siteFiles.includes(m[1])||studioFiles.includes(m[1].slice(1))||publicPage(m[1]),`외부·비공개 파일 참조 금지: ${m[1]}`);
+  else assert.ok(siteFiles.includes(m[1])||studioFiles.includes(m[1].replace(/^(?:\/|msgstudio-review-site\/studio\/)/,''))||publicPage(m[1]),`외부·비공개 파일 참조 금지: ${m[1]}`);
 }
 const about=await readFile(resolve(dist,'about.html'),'utf8'),aboutIds=new Set([...about.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
 for(const [,url] of about.matchAll(/(?:src|href)="([^"]+)"/g)){
   if(url.startsWith('#'))assert.ok(aboutIds.has(url.slice(1)),`About 내부 링크 대상: ${url}`);
   else if(url.startsWith('/#'))assert.ok(ids.has(fragmentID(url.slice(2))),`About에서 홈으로 연결되는 대상: ${url}`);
-  else assert.ok(siteFiles.includes(url.replace(/^\//,''))||studioFiles.includes(url.slice(1))||publicPage(url),`About 공개 파일 참조: ${url}`);
+  else assert.ok(siteFiles.includes(url.replace(/^\//,''))||studioFiles.includes(url.replace(/^(?:\/|msgstudio-review-site\/studio\/)/,''))||publicPage(url),`About 공개 파일 참조: ${url}`);
 }
 for(const file of ['contact.html','inquiry.html','tasty-content.html','tasty-goods.html','news.html']){
   const page=await readFile(resolve(dist,file),'utf8'),pageIds=new Set([...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
   for(const [,url] of page.matchAll(/(?:src|href)="([^"]+)"/g)){
     if(url.startsWith('#'))assert.ok(pageIds.has(url.slice(1)),`${file} 내부 링크: ${url}`);
     else if(url.startsWith('/#'))assert.ok(ids.has(fragmentID(url.slice(2))),`${file} 홈 링크: ${url}`);
-    else assert.ok(siteFiles.includes(url.replace(/^\//,''))||studioFiles.includes(url.slice(1))||publicPage(url),`${file} 공개 파일 참조: ${url}`);
+    else assert.ok(siteFiles.includes(url.replace(/^\//,''))||studioFiles.includes(url.replace(/^(?:\/|msgstudio-review-site\/studio\/)/,''))||publicPage(url),`${file} 공개 파일 참조: ${url}`);
   }
 }
 assert.ok(!ids.has('contact'),'홈 Contact 영역은 별도 페이지로 이동해야 합니다.');
