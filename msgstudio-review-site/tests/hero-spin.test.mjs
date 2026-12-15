@@ -49,14 +49,14 @@ function harness({ reduced = false, failDraw = false, noContext = false, width =
   };
 }
 
-test('the Rhino source supplies one structure with 12 original floors and 72 original line segments', () => {
+test('the hero uses the middle eight Rhino floors and their 48 original line segments', () => {
   const profiles = createLayerProfiles();
   assert.equal(RHINO_MODEL.gitBlob, '72dbeb3ff052373f606a1a690101f1dab9353089');
   assert.equal(HERO_OBJECT_COUNT, 1);
-  assert.equal(HERO_LAYER_COUNT, 12);
-  assert.equal(HERO_LINE_COUNT, 72);
-  assert.equal(profiles.reduce((sum,p)=>sum+p.segments.length,0),72);
-  assert.equal(new Set(profiles.map(p=>p.sourceLayerIndex)).size,12);
+  assert.equal(HERO_LAYER_COUNT, 8);
+  assert.equal(HERO_LINE_COUNT, 48);
+  assert.equal(profiles.reduce((sum,p)=>sum+p.segments.length,0),48);
+  assert.deepEqual(profiles.map(p=>p.sourceLayerIndex), RHINO_MODEL.layers.slice(2, -2).map(layer=>layer.sourceLayerIndex));
   for (const p of profiles) {
     assert.equal(p.segments.length,6);
     assert.equal(rotationAt(p,0),0, 'the first frame retains the original layer alignment');
@@ -69,11 +69,11 @@ test('the Rhino source supplies one structure with 12 original floors and 72 ori
   for(let i=1;i<profiles.length;i++) assert.ok(Math.abs(profiles[i].height-profiles[i-1].height-258.955045984649)<1e-6);
 });
 
-test('12 floors rotate about their own vertical centers without changing line lengths or floor spacing', () => {
+test('eight floors rotate about their own vertical centers without changing line lengths or floor spacing', () => {
   const profiles=createLayerProfiles();
   assert.equal(HERO_ROTATION_SECONDS,3);
   const maxPhaseSpread=Math.max(...profiles.map(p=>p.delay))*Math.PI*2/HERO_ROTATION_SECONDS+.32;
-  assert.equal(new Set(profiles.map(p=>p.delay)).size,12);
+  assert.equal(new Set(profiles.map(p=>p.delay)).size,HERO_LAYER_COUNT);
   for(const seconds of [0,.3,1,5,30,120,86400]) {
     const angles=profiles.map(p=>rotationAt(p,seconds));
     assert.ok(Math.max(...angles)-Math.min(...angles)<maxPhaseSpread, 'the phase spread stays bounded over a full day');
@@ -130,7 +130,7 @@ test('the original Perspective camera is orthonormal and preserves the reference
   assert.ok(p.x<0&&p.y>0, 'the lower-left source corner stays below and left of the center');
 });
 
-test('height-led framing fills the hero while width changes preserve zoom and allow cropping', () => {
+test('height-led framing keeps the middle floors in view at rest and preserves zoom across widths', () => {
   const profiles=createLayerProfiles();
   for(const [width,height] of [[320,505],[390,650],[1440,720],[2560,1100]]) {
     const layout=canvasLayout(width,height,3);
@@ -139,14 +139,13 @@ test('height-led framing fills the hero while width changes preserve zoom and al
     assert.equal(layout.scale,canvasLayout(width*2,height,3).scale,'narrow screens must not shrink the model');
     for(let step=0;step<=32;step++) for(const roll of [-Math.PI,-Math.PI*3/4,-Math.PI/2,-Math.PI/4,0,Math.PI/4,Math.PI/2,Math.PI*3/4,Math.PI]) {
       const lines=projectedSegments(profiles.map(p=>layerFrame(p,step*HERO_ROTATION_SECONDS/32,roll)),layout);
-      assert.equal(lines.length,72);
+      assert.equal(lines.length,HERO_LINE_COUNT);
       const points=lines.flatMap(line=>[line.a,line.b]);
       for(const p of points) assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y));
       if(roll===0) {
         const ys=points.map(p=>p.y), min=Math.min(...ys), max=Math.max(...ys);
-        assert.ok(max-min>=height,'the idle-pointer model fills the vertical frame throughout a turn');
-        assert.ok(max-min<height*1.3,'cropping stays modest throughout an automatic turn');
-        assert.ok(min<0||max>height,'oversize artwork is intentionally cropped by the viewport');
+        assert.ok(max-min>height*.7 && max-min<height*.82,'the eight floors keep the original framing scale');
+        assert.ok(min>0 && max<height,'the middle floors fit within the hero at rest');
       }
     }
   }
@@ -256,14 +255,14 @@ test('real mouse sweeps add signed momentum without entry jumps, touch impulses 
   }
 });
 
-test('visible animation paints 72 lines in a single 30fps loop without image requests or layout reads per frame', () => {
+test('visible animation paints 48 lines in a single 30fps loop without image requests or layout reads per frame', () => {
   const h=harness();assert.equal(h.draws,0);h.enter();
-  assert.equal(h.controller.layerCount,12);
-  assert.equal(h.root.dataset.heroObjectCount,'1');assert.equal(h.root.dataset.heroLineCount,'72');
+  assert.equal(h.controller.layerCount,HERO_LAYER_COUNT);
+  assert.equal(h.root.dataset.heroObjectCount,'1');assert.equal(h.root.dataset.heroLineCount,String(HERO_LINE_COUNT));
   assert.equal(h.controller.state,'running');
   const reads=h.reads,draws=h.draws;h.advance(120);
   assert.equal(h.frames.size,1);assert.equal(h.reads,reads);
-  assert.ok(h.draws-draws>=58*72&&h.draws-draws<=61*72);
+  assert.ok(h.draws-draws>=58*HERO_LINE_COUNT&&h.draws-draws<=61*HERO_LINE_COUNT);
   assert.ok(h.controller.elapsed>1.9&&h.controller.elapsed<2.01);
   h.controller.destroy();assert.equal(h.frames.size,0);assert.equal(h.canvas.hidden,true);
 });
@@ -317,7 +316,7 @@ test('reduced motion and an unavailable canvas retain the Rhino model fallback',
   reduced.advance(60);reduced.reduce(true);assert.equal(reduced.frames.size,0);assert.equal(reduced.canvas.hidden,true);
   const missing=harness({noContext:true});assert.equal(missing.controller,null);assert.equal(missing.canvas.hidden,true);
   const svg=await readFile(new URL('../site/assets/hero-rhino-fallback.svg',import.meta.url),'utf8');
-  assert.equal((svg.match(/<path /g)||[]).length,72);
+  assert.equal((svg.match(/<path /g)||[]).length,HERO_LINE_COUNT);
   const html=await readFile(new URL('../site/index.html',import.meta.url),'utf8');
   assert.ok(html.includes('assets/hero-rhino-fallback.svg'));assert.ok(!html.includes('assets/hero-line-01.svg'));
   reduced.controller.destroy();

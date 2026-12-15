@@ -1,38 +1,175 @@
 /* The shared clip contains the falling bars and the foreground blocks. */
-.ribbons-scene { position: relative; isolation: isolate; overflow: hidden; background: var(--paper); color: var(--ink); scroll-margin-top: 7rem; }
-.ribbons-stage { position: relative; z-index: 0; padding-top: 55vw; padding-bottom: 9vw; overflow: visible; }
-.ribbons { width: 61.5%; margin-left: 28.5%; }
+.ribbons-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  scroll-margin-top: 7rem;
+}
+
+.ribbons-stage {
+  position: relative;
+  z-index: 0;
+  padding-top: 55vw;
+  padding-bottom: 9vw;
+  overflow: visible;
+}
+
+.ribbons {
+  width: 61.5%;
+  margin-left: 28.5%;
+}
+
 /* Scale both SVG assets without depending on the home-page script. */
-.ribbons-scene .figma-asset > img { width: 100%; height: auto; }
-.ribbons-scene > .about-band { position: relative; z-index: 1; overflow: hidden; aspect-ratio: 1920 / 1998; }
-.ribbons-scene .about-blocks { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
-.ribbons-scene .about-blocks > img { width: 100%; height: 100%; object-fit: cover; object-position: right top; }
-.ribbons-scene .about-statement { position: relative; width: 45.625%; margin-left: 43.958%; padding-top: 26.2%; padding-bottom: 7%; }
-.ribbons-scene .about-statement h3 { font-family: 'Arial Black', Arial, sans-serif; font-size: clamp(28px, 5.208vw, 100px); font-weight: 900; line-height: 1; letter-spacing: -.04em; }
-.ribbons-scene .about-statement > p { font-size: clamp(18px, 3.125vw, 60px); line-height: 1.34; margin-top: 8.7vw; }
-.ribbons-physics { position: absolute; top: 0; left: 0; display: block; width: 100%; height: calc(100% + 60vw); overflow: hidden; pointer-events: none; }
-.ribbons-stage[data-ribbons-state='running'] .ribbons > img,
-.ribbons-stage[data-ribbons-state='paused'] .ribbons > img { visibility: hidden; }
-.ribbons-toggle { position: absolute; z-index: 1; right: 10%; bottom: clamp(24px, 3vw, 58px); min-height: 44px; padding: 8px 0; font-size: 1.4rem; font-weight: 600; letter-spacing: .06em; }
-.ribbons-toggle:hover { color: #a63c00; }
+.ribbons-scene .figma-asset>img {
+  width: 100%;
+  height: auto;
+}
+
+.ribbons-scene>.about-band {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  aspect-ratio: 1920 / 1998;
+}
+
+.ribbons-scene .about-blocks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.ribbons-scene .about-blocks>img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+}
+
+.ribbons-scene .about-statement {
+  position: relative;
+  width: 45.625%;
+  margin-left: 43.958%;
+  padding-top: 26.2%;
+  padding-bottom: 7%;
+}
+
+.ribbons-scene .about-statement h3 {
+  font-family: 'Arial Black', Arial, sans-serif;
+  font-size: clamp(28px, 5.208vw, 100px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+
+.ribbons-scene .about-statement>p {
+  font-size: clamp(18px, 3.125vw, 60px);
+  line-height: 1.34;
+  margin-top: 8.7vw;
+}
+
+.ribbons-physics {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: calc(100% + 60vw);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ribbons-stage[data-ribbons-state='running'] .ribbons>img,
+.ribbons-stage[data-ribbons-state='paused'] .ribbons>img {
+  visibility: hidden;
+}
+
+.ribbons-toggle {
+  position: absolute;
+  z-index: 1;
+  right: 10%;
+  bottom: clamp(24px, 3vw, 58px);
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+
+.ribbons-toggle:hover {
+  color: #a63c00;
+}
+
 @media (min-width: 1921px) {
-  .ribbons-scene > .about-band { max-height: 1998px; }
-  .ribbons-scene .about-statement > p { font-size: 60px; }
+  .ribbons-scene>.about-band {
+    max-height: 1998px;
+  }
+
+  .ribbons-scene .about-statement>p {
+    font-size: 60px;
+  }
 }
+
 @media (max-width: 1199px) {
-  .ribbons-scene > .about-band { min-height: 630px; }
-  .ribbons-scene .about-statement > p { font-size: clamp(20px, 3.125vw, 38px); }
+  .ribbons-scene>.about-band {
+    min-height: 630px;
+  }
+
+  .ribbons-scene .about-statement>p {
+    font-size: clamp(20px, 3.125vw, 38px);
+  }
 }
+
 @media (max-width: 767px) {
-  .ribbons-stage { padding-bottom: 85px; }
-  .ribbons { width: 75%; margin-left: 19%; }
-  .ribbons-scene > .about-band { aspect-ratio: auto; min-height: 0; background: var(--orange); padding-top: 24vw; }
-  .ribbons-scene .about-statement { margin-left: 31%; width: 62%; padding-top: 15%; padding-bottom: 14%; }
-  .ribbons-scene .about-statement h3 { font-size: clamp(26px, 6vw, 44px); }
-  .ribbons-scene .about-statement > p { font-size: clamp(18px, 3.6vw, 26px); line-height: 1.45; margin-top: 40px; }
-  .ribbons-toggle { right: 6%; bottom: 18px; }
+  .ribbons-stage {
+    padding-bottom: 85px;
+  }
+
+  .ribbons {
+    width: 75%;
+    margin-left: 19%;
+  }
+
+  .ribbons-scene>.about-band {
+    aspect-ratio: auto;
+    min-height: 0;
+    background: var(--orange);
+    padding-top: 24vw;
+  }
+
+  .ribbons-scene .about-statement {
+    margin-left: 31%;
+    width: 62%;
+    padding-top: 15%;
+    padding-bottom: 14%;
+  }
+
+  .ribbons-scene .about-statement h3 {
+    font-size: clamp(26px, 6vw, 44px);
+  }
+
+  .ribbons-scene .about-statement>p {
+    font-size: clamp(18px, 3.6vw, 26px);
+    line-height: 1.45;
+    margin-top: 40px;
+  }
+
+  .ribbons-toggle {
+    right: 6%;
+    bottom: 18px;
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .ribbons-stage .ribbons > img { visibility: visible !important; }
-  .ribbons-physics, .ribbons-toggle { display: none !important; }
+  .ribbons-stage .ribbons>img {
+    visibility: visible !important;
+  }
+
+  .ribbons-physics,
+  .ribbons-toggle {
+    display: none !important;
+  }
 }

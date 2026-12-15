@@ -1,9 +1,10 @@
 import { RHINO_MODEL } from './hero-rhino-data.js';
 
 export { RHINO_MODEL };
-export const HERO_LAYER_COUNT = RHINO_MODEL.layers.length;
+const visibleLayers = RHINO_MODEL.layers.slice(2, -2);
+export const HERO_LAYER_COUNT = visibleLayers.length;
 export const HERO_OBJECT_COUNT = 1;
-export const HERO_LINE_COUNT = RHINO_MODEL.curves;
+export const HERO_LINE_COUNT = visibleLayers.reduce((count, layer) => count + layer.segments.length, 0);
 export const HERO_FRAME_MS = 1000 / 30;
 // One full automatic turn every three seconds; pointer limits are center-relative.
 export const HERO_ROTATION_SECONDS = 3;
@@ -12,12 +13,21 @@ export const HERO_SWEEP_TURNS = 2;
 export const HERO_SPIN_DRAG = .28;
 // Height drives the framing; the hero viewport crops oversize artwork.
 export const HERO_HEIGHT_FILL = 1.2;
+const FADE_IN_SECONDS = .1;
+const RETURN_FADE_IN_SECONDS = .3;
+const FADE_HOLD_SECONDS = 5;
+const FADE_OUT_SECONDS = .4;
+const FADE_IN_LAYER_INTERVAL = .03;
+const FADE_OUT_LAYER_INTERVAL = .145;
+const TOP_LAYER_INDEX = HERO_LAYER_COUNT - 1;
+const FIRST_FADE_OUT_START = TOP_LAYER_INDEX * FADE_IN_LAYER_INTERVAL + FADE_IN_SECONDS + FADE_HOLD_SECONDS;
+const FADE_CYCLE_SECONDS = FIRST_FADE_OUT_START + TOP_LAYER_INDEX * FADE_OUT_LAYER_INTERVAL + FADE_OUT_SECONDS;
 const TAU = Math.PI * 2;
 const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0);
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function createLayerProfiles() {
-  return RHINO_MODEL.layers.map((layer, index) => ({
+  return visibleLayers.map((layer, index) => ({
     index, name: layer.name, sourceLayerIndex: layer.sourceLayerIndex,
     height: layer.height - RHINO_MODEL.center[2], segments: layer.segments,
     // Start from the exact saved model; the top floor leads the lower floors.
@@ -54,6 +64,21 @@ export function advanceSpin(spin, dt) {
   return { angle: spin.angle + spin.velocity * HERO_SPIN_DRAG * (1 - decay), velocity: spin.velocity * decay };
 }
 
+function layerOpacity(index, seconds) {
+  const fadeOutStart = FIRST_FADE_OUT_START + (TOP_LAYER_INDEX - index) * FADE_OUT_LAYER_INTERVAL;
+  const timeSinceFirstFadeOut = seconds - (fadeOutStart + FADE_OUT_SECONDS);
+  let fadeIn = (seconds - index * FADE_IN_LAYER_INTERVAL) / FADE_IN_SECONDS;
+  let fadeOutRemaining = -timeSinceFirstFadeOut;
+  if (timeSinceFirstFadeOut >= 0) {
+    const timeSinceFadeOut = timeSinceFirstFadeOut % FADE_CYCLE_SECONDS;
+    fadeIn = timeSinceFadeOut / RETURN_FADE_IN_SECONDS;
+    fadeOutRemaining = FADE_CYCLE_SECONDS - timeSinceFadeOut;
+  }
+  const fadeOut = fadeOutRemaining / FADE_OUT_SECONDS;
+  const progress = clamp(Math.min(fadeIn, fadeOut), 0, 1);
+  return progress * progress * (3 - 2 * progress);
+}
+
 // Coordinates remain in Rhino's right-handed XYZ system: Z is the vertical axis.
 export function layerFrame(profile, seconds, roll = 0, extraSpin = 0) {
   const yaw = rotationAt(profile, seconds) + extraSpin;
@@ -62,7 +87,7 @@ export function layerFrame(profile, seconds, roll = 0, extraSpin = 0) {
     const x = rawX - RHINO_MODEL.center[0], y = rawY - RHINO_MODEL.center[1];
     return [x * cosine - y * sine, x * sine + y * cosine, profile.height];
   }));
-  return { profile, segments, roll };
+  return { profile, segments, roll, opacity: layerOpacity(profile.index, seconds) };
 }
 
 export function projectPoint(point, roll = 0) {
@@ -97,6 +122,7 @@ export function projectedSegments(frames, layout) {
     const [a, b] = segment.map(point => projectPoint(point, frame.roll));
     return {
       layer: frame.profile.index,
+      opacity: frame.opacity,
       a: { x: layout.width / 2 + a.x * layout.scale, y: layout.height / 2 + a.y * layout.scale },
       b: { x: layout.width / 2 + b.x * layout.scale, y: layout.height / 2 + b.y * layout.scale },
       depth: (a.depth + b.depth) / 2
@@ -113,7 +139,7 @@ export function drawHeroFrame(context, frames, layout) {
   context.lineWidth = 2;
   context.lineCap = 'round';
   for (const segment of projectedSegments(frames, layout)) {
-    context.globalAlpha = clamp(.66 + segment.depth / (maxDepth * 4), .4, .88);
+    context.globalAlpha = clamp(.66 + segment.depth / (maxDepth * 4), .4, .88) * segment.opacity;
     context.beginPath();
     context.moveTo(segment.a.x, segment.a.y);
     context.lineTo(segment.b.x, segment.b.y);
