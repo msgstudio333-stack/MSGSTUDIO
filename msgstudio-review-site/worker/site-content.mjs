@@ -71,7 +71,8 @@ export function createSiteContent(assets){
   async function html(data,revision='base:'+baseRevision,menuVersion){
     const value=Buffer.from(data,'base64').toString();
     if(!/<\/body>/i.test(value)||!assets['/site-sync.js'])return value;
-    return value.replace(/<\/body>/i,`<script defer src="/site-sync.js" data-site-revision="${revision}"${menuVersion===undefined?'':' data-menu-version="'+menuVersion+'"'}></script></body>`);
+    const wheel = assets['/wheel-scroll.js'] ? '<script defer src="/wheel-scroll.js"></script>' : '';
+    return value.replace(/<\/body>/i,`${wheel}<script defer src="/site-sync.js" data-site-revision="${revision}"${menuVersion===undefined?'':' data-menu-version="'+menuVersion+'"'}></script></body>`);
   }
   return {asset,html,status,publish};
 }
