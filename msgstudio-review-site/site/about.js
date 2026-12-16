@@ -10,8 +10,6 @@
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   function paint(){
     frame=0;
-    const total=document.documentElement.scrollHeight-innerHeight;
-    document.querySelector('.about-header').style.setProperty('--reading-progress',total>0?clamp(scrollY/total,0,1):0);
     if(linear||!valuesNear||document.hidden)return;
     const progress=distance?clamp(-values.getBoundingClientRect().top/distance,0,1):0;
     values.style.setProperty('--value-x',`${-progress*distance}px`);
