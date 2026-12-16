@@ -859,3 +859,64 @@ body.design-open .scroll-top-anchor {
     transition: none;
   }
 }
+/* Public page headers. Equal side columns keep the title on the screen axis. */
+.site-header.section-header {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 42%) 1fr;
+  gap: 0;
+  align-items: start;
+  padding-inline: var(--gutter);
+  padding-top: clamp(26px, 4.2vw, 81px);
+  padding-bottom: 20px;
+}
+.section-header > .brand-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.section-header > .menu-button {
+  justify-self: end;
+}
+.site-header.section-header > .section-name {
+  grid-area: 1 / 2;
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  text-align: center;
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .03em;
+  overflow-wrap: anywhere;
+}
+.site-header.section-header:is(.about-header, .design-header) {
+  padding-block: clamp(26px, 4.2vw, 36px) 12px;
+  min-height: 100px;
+}
+.site-header.cms-detail-header > .section-name {
+  display: block;
+  padding-block: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .site-header.section-header,
+  .site-header.section-header:is(.about-header, .design-header) {
+    padding-top: 30px;
+  }
+  .site-header.section-header {
+    grid-template-columns: 1fr minmax(0, calc(100% - 232px)) 1fr;
+  }
+  .site-header.section-header > .section-name {
+    font-size: .75rem;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 359px) {
+  .site-header.section-header {
+    grid-template-columns: 1fr minmax(0, calc(100% - 192px)) 1fr;
+  }
+}
