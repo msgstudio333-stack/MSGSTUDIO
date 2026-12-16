@@ -23,6 +23,7 @@
   let category='All',active=false,currentSlug=null,mainScroll=0,mainHash='#home',lastMainHash=location.hash&&!location.hash.startsWith('#design')?location.hash:'#home',mainFocus=null;
   let closeAnimation=null,openAnimation=null,transitionId=0;
   let openedFromGrid=false;
+  view.querySelector('[data-design-total]').textContent = projects.length;
   grid.innerHTML=projects.map((project,index)=>`<article class="design-tile" data-design-slug="${escape(project.slug)}" data-category="${escape(project.category)}" style="--cover-bg:${project.background};--reveal-delay:${(index%6)*55}ms"><a class="design-card" href="#design/${escape(project.slug)}" aria-label="${escape(project.title)} 프로젝트 보기"><span class="design-card-frame"><span class="design-card-visual"><img src="${escape(project.cover)}" width="600" height="969" alt="${escape(project.title)} 미리보기 커버" loading="lazy" decoding="async"><img class="design-hover-image" src="${escape(project.hover)}" width="600" height="969" alt="" loading="lazy" decoding="async"></span><span class="design-card-meta"><strong>${escape(project.title)}<small>${escape(project.category==='Uncategorized'?'PROJECT':project.category)}</small></strong><span aria-hidden="true">↗</span></span><span class="design-curtain" aria-hidden="true"></span></span></a></article>`).join('');
   const tiles=[...grid.children];
   const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)entry.target.classList.add('is-revealed');},{root:view,threshold:.04});

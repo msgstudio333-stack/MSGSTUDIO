@@ -7,7 +7,7 @@
 .contact-pad { padding-inline:var(--gutter); }
 .contact-orange { color:var(--orange); }
 .contact-kicker { display:flex; justify-content:space-between; gap:20px; font-size:.75rem; line-height:1.5; letter-spacing:.055em; font-weight:600; }
-.contact-intro { display:flex; flex-direction:column; justify-content:space-between; gap:clamp(3rem,7vw,8rem); min-height:calc(100svh - 120px); padding-top:2rem; padding-bottom:2rem; }
+.contact-intro { display:flex; flex-direction:column; justify-content:space-between; gap:clamp(3rem,7vw,8rem); min-height:calc(100svh - var(--desktop-header-height, 120px)); padding-top:2rem; padding-bottom:2rem; }
 .contact-intro-grid { display:grid; grid-template-columns:1.7fr 1fr; gap:5%; align-items:end; padding-bottom:2rem; }
 .contact-intro h1 { font-size:clamp(4rem,8.8vw,10.5rem); line-height:.98; font-weight:700; letter-spacing:-.065em; }
 .contact-intro h1 > span { display:block; padding-bottom:.08em; }

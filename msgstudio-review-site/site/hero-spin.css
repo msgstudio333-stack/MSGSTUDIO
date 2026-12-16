@@ -4,7 +4,7 @@
   isolation: isolate;
   overflow: hidden;
   display: block;
-  height: max(480px, calc(100svh - clamp(115px, 12.5vw, 240px)));
+  height: max(480px, calc(100svh - var(--desktop-header-height, 130px)));
   min-height: 0;
   padding: 0;
   gap: 0;

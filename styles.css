@@ -890,10 +890,6 @@ body.design-open .scroll-top-anchor {
   letter-spacing: .03em;
   overflow-wrap: anywhere;
 }
-.site-header.section-header:is(.about-header, .design-header) {
-  padding-block: clamp(26px, 4.2vw, 36px) 12px;
-  min-height: 100px;
-}
 .site-header.cms-detail-header > .section-name {
   display: block;
   padding-block: 13px;
@@ -902,11 +898,12 @@ body.design-open .scroll-top-anchor {
   white-space: nowrap;
 }
 @media (max-width: 767px) {
-  .site-header.section-header,
   .site-header.section-header:is(.about-header, .design-header) {
-    padding-top: 30px;
+    padding-bottom: 12px;
+    min-height: 100px;
   }
   .site-header.section-header {
+    padding-top: 30px;
     grid-template-columns: 1fr minmax(0, calc(100% - 232px)) 1fr;
   }
   .site-header.section-header > .section-name {
@@ -918,5 +915,20 @@ body.design-open .scroll-top-anchor {
 @media (max-width: 359px) {
   .site-header.section-header {
     grid-template-columns: 1fr minmax(0, calc(100% - 192px)) 1fr;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --desktop-header-height: 160px;
+  }
+  .site-header:is(.home-header, .section-header) {
+    height: var(--desktop-header-height);
+    min-height: var(--desktop-header-height);
+    padding-block: 0;
+    align-items: center;
+  }
+  .site-header > .brand-logo {
+    margin-top: 0;
   }
 }
