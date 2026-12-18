@@ -249,3 +249,31 @@ dialog { color:var(--ink); border:1px solid var(--line); padding:0; max-width:ca
 .inquiry-dialog-actions { display:flex; align-items:end; justify-content:space-between; gap:20px; padding:22px 32px; border-top:1px solid var(--line); background:white; }.inquiry-dialog-actions .field { margin:0; min-width:150px; font-size:.875rem; }.inquiry-dialog-actions .field select { font-size:.875rem; }.inquiry-dialog .button { font-size:.875rem; }
 @media(max-width:767px) { .inquiry-mail-note { padding:16px; }.inquiry-tools,.inquiry-search,.inquiry-search input { width:100%; }.inquiry-filters { gap:4px; }.inquiry-filters button { padding:11px; }.inquiry-table-heading { display:none; }.inquiry-row { grid-template-columns:1fr 24px; gap:12px; padding:20px 16px; }.inquiry-row .inquiry-status { grid-column:1; }.inquiry-row .inbox-subject { grid-column:1; }.inquiry-row .inquiry-row-arrow { grid-column:2; grid-row:2; }.inquiry-row time { grid-column:1/-1; }.inquiry-dialog { width:calc(100% - 24px); max-width:none; max-height:94svh; }.inquiry-dialog .dialog-header { padding:12px 16px; }.inquiry-dialog .eyebrow { font-size:.7rem; letter-spacing:.5px; }.inquiry-detail-heading { padding:22px 20px; }.inquiry-dialog-body { padding:0 20px 20px; }.inquiry-fields > div { grid-template-columns:1fr; gap:6px; padding:14px 0; }.inquiry-dialog-actions { flex-wrap:wrap; padding:20px; }.inquiry-dialog-actions .field,.inquiry-dialog-actions .button { width:100%; }.inquiry-delivery { padding:16px; }.inquiry-email-preview iframe { height:440px; } }
 @media(prefers-reduced-motion:reduce) { .inquiry-row { transition:none; } }
+
+.menu-page-heading { flex-wrap:wrap; }
+.menu-page-heading > div:first-child { flex:1 1 240px; }
+.button.menu-back { margin-bottom:16px; }
+.button.menu-add {
+  min-height:76px;
+  padding:20px 32px;
+  font-size:22px;
+  border-width:2px;
+  border-radius:6px;
+}
+.button.menu-save {
+  position:fixed;
+  right:calc(24px + env(safe-area-inset-right));
+  bottom:calc(24px + env(safe-area-inset-bottom));
+  z-index:20;
+  width:90px;
+  height:90px;
+  flex-direction:column;
+  gap:6px;
+  padding:0;
+  border-radius:50%;
+  box-shadow:0 6px 18px #0003;
+  font-size:12px;
+}
+.button.menu-save:hover { background:#363731; }
+.menu-save svg { width:27px; height:27px; }
+.menu-layout { padding-bottom:calc(114px + env(safe-area-inset-bottom)); }

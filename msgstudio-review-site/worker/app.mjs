@@ -4,6 +4,7 @@ import { cloudStore } from './store.mjs';
 import { cloudSecurity, ADMIN_EMAIL, hash } from './security.mjs';
 import { validateDocument, validateNewsPublication, validateMenus, ValidationError } from './model.mjs';
 import { uploadMedia, serveMedia } from './media.mjs';
+import { MEDIA_LIMITS } from '../studio/shared/media-utils.js';
 import { createSiteContent } from './site-content.mjs';
 import { inquiryStore } from './inquiries.mjs';
 import { newsFeed, newsArticle } from './news.mjs';
@@ -12,6 +13,36 @@ const error=(status,message)=>Object.assign(new Error(message),{status});
 const cookie=(request,name)=>(request.headers.get('cookie')??'').match(new RegExp(`(?:^|;\\s*)${name}=([a-f0-9]{64})(?:;|$)`))?.[1];
 const cookieFlags='HttpOnly; Secure; SameSite=Strict;';
 const mimeByExtension={png:'image/png',jpg:'image/jpeg',gif:'image/gif',webp:'image/webp'};
+// Only repository assets can run in the editor. Never forward client cookies,
+// query strings, bodies, redirects or upstream response headers to either side.
+const editorBase='https://msgstudio333-stack.github.io/MSGSTUDIO/';
+const editorFiles=new Set(['admin/app.js','admin/auth-view.js','admin/portfolio-editor.js',
+  'admin/news-editor.js','admin/news-editor.css','admin/inquiries.js','admin/studio.css',
+  'shared/content.css','shared/media.js','shared/media-utils.js','shared/news.js','shared/render.js','news.css']);
+async function editorAsset(path,headers,method){
+  const file=path.slice('/admin/ui/'.length);
+  if(file&&!editorFiles.has(file))throw error(404,'지원하지 않는 화면 파일입니다.');
+  const target=editorBase+(file==='news.css'?file:'msgstudio-review-site/studio/'+(file||'admin/index.html'));
+  const type=!file?'text/html':file.endsWith('.css')?'text/css':'text/javascript';
+  try{
+    const response=await fetch(target,{redirect:'error',credentials:'omit',signal:AbortSignal.timeout(10000)});
+    const mime=response.headers.get('content-type')?.split(';')[0];
+    if(response.status!==200||(mime!==type&&!(type==='text/javascript'&&mime==='application/javascript')))throw Error();
+    let body=await response.text();
+    if(!body.trim())throw Error();
+    if(!file){
+      if(!body.includes('src="/admin/app.js"'))throw Error();
+      body=body.replaceAll('href="/admin/','href="/admin/ui/admin/').replaceAll('src="/admin/','src="/admin/ui/admin/')
+        .replaceAll('href="/shared/','href="/admin/ui/shared/').replaceAll('src="/shared/','src="/admin/ui/shared/')
+        .replaceAll('href="/news.css"','href="/admin/ui/news.css"');
+    }
+    headers.set('Content-Type',type+'; charset=utf-8');
+    headers.set('X-MSGSTUDIO-UI','github-pages');
+    return new Response(method==='HEAD'?null:body,{headers});
+  }catch{
+    throw error(503,'GitHub 관리자 화면을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.');
+  }
+}
 export function createHandler(assets={}){
   const initialized=new WeakMap();
   const siteContent=createSiteContent(assets);
@@ -65,7 +96,7 @@ export function createHandler(assets={}){
         const body=type.startsWith('text/html')&&!assetPath.startsWith('/admin/')?await publicHTML(data,revision):Buffer.from(data,'base64');
         return new Response(request.method==='HEAD'?null:body,{status:200,headers});
       }
-      if(!path.startsWith('/api/')&&!path.startsWith('/media/')&&!path.startsWith('/preview/')&&!/^\/news\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(path))throw error(404,'페이지를 찾을 수 없습니다.');
+      if(!path.startsWith('/admin/ui/')&&!path.startsWith('/api/')&&!path.startsWith('/media/')&&!path.startsWith('/preview/')&&!/^\/news\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(path))throw error(404,'페이지를 찾을 수 없습니다.');
       if(!env.DB||!env.BUCKET)throw error(503,'저장소 연결을 준비하고 있습니다.');
       const store=await readyStore(),security=cloudSecurity(store,env);
       // Explicit opt-out only; missing or unexpected settings keep MFA required.
@@ -74,6 +105,15 @@ export function createHandler(assets={}){
       const inquiries=inquiryStore(store,env);
       async function authenticated(){const token=cookie(request,'msg_session');return !!(token&&security.allowed()&&(!mfaRequired||await security.mfa())&&await one('SELECT hash FROM sessions WHERE hash=? AND expires>?',security.sessionHash(token),Date.now()));}
       const requireAuth=async()=>{if(!await authenticated())throw error(401,'관리자 로그인이 필요합니다.');};
+      if(path.startsWith('/admin/ui/')){
+        if(!['GET','HEAD'].includes(request.method))throw error(405,'읽기 전용 경로입니다.');
+        if(path==='/admin/ui/'&&!await authenticated()){
+          headers.set('Location','/admin/');
+          return new Response(null,{status:302,headers});
+        }
+        if(path!=='/admin/ui/')await requireAuth();
+        return await editorAsset(path,headers,request.method);
+      }
       async function state(){return {admin:security.admin(),documents:await store.documents(true),menus:await store.menus(),media:(await all('SELECT * FROM media ORDER BY created DESC')).map(row=>({...row,url:`/media/${row.id}`})),inquiryCounts:await inquiries.counts()};}
       async function publicState(){return publicNavigation(store);}
       async function session(){const token=randomBytes(32).toString('hex');await db.batch([query('DELETE FROM sessions WHERE expires<?',Date.now()),query('INSERT INTO sessions(hash,expires) VALUES(?,?)',security.sessionHash(token),Date.now()+28800000)]);headers.append('Set-Cookie',`msg_session=${token}; ${cookieFlags} Path=/; Max-Age=28800`);headers.append('Set-Cookie',`msg_challenge=; ${cookieFlags} Path=/api/auth; Max-Age=0`);}
@@ -171,7 +211,7 @@ export function createHandler(assets={}){
         if(path==='/api/admin/upload-file'&&request.method==='POST')return send(201,{media:await uploadMedia(request,env.BUCKET,store)});
         if(path==='/api/admin/upload'&&request.method==='POST'){
           const input=await json();if(typeof input.name!=='string'||input.name.length>200||typeof input.data!=='string'||!/^[A-Za-z0-9+/]*={0,2}$/.test(input.data))throw error(422,'파일 정보를 확인해 주세요.');
-          const bytes=Buffer.from(input.data,'base64');if(!bytes.length||bytes.length>8*1024*1024)throw error(413,'이미지는 8MB 이하로 업로드해 주세요.');
+          const bytes=Buffer.from(input.data,'base64');if(!bytes.length||bytes.length>MEDIA_LIMITS.image)throw error(413,'이미지는 3MB 이하로 업로드해 주세요.');
           const extension=bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'png':bytes[0]===255&&bytes[1]===216&&bytes[2]===255?'jpg':['GIF87a','GIF89a'].includes(bytes.subarray(0,6).toString())?'gif':bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP'?'webp':null;
           if(!extension)throw error(422,'PNG, JPEG, WebP, GIF 이미지만 업로드할 수 있습니다.');
           const id=`${randomUUID()}.${extension}`,name=input.name.replace(/[\x00-\x1f]/g,''),mime=mimeByExtension[extension];

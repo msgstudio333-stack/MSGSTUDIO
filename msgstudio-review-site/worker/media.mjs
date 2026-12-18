@@ -16,7 +16,7 @@ export async function uploadMedia(request,bucket,store){
   if(!extension)throw mediaError(415,'PNG, JPG, WebP, GIF, MP4, WebM 파일을 선택해 주세요.');
   const kind=mime.startsWith('video/')?'video':'image',size=Number(request.headers.get('content-length'));
   if(!Number.isSafeInteger(size)||size<1)throw mediaError(411,'파일 크기를 확인할 수 없습니다. 다시 업로드해 주세요.');
-  if(size>MEDIA_LIMITS[kind])throw mediaError(413,kind==='video'?'영상은 50MB 이하로 업로드해 주세요.':'이미지는 8MB 이하로 업로드해 주세요.');
+  if(size>MEDIA_LIMITS[kind])throw mediaError(413,kind==='video'?'영상은 50MB 이하로 업로드해 주세요.':'이미지는 3MB 이하로 업로드해 주세요.');
   let name;try{name=decodeURIComponent(request.headers.get('x-file-name')??'');}catch{throw mediaError(422,'파일 이름을 확인해 주세요.');}
   name=name.replace(/[\x00-\x1f]/g,'');if(!name||name.length>200)throw mediaError(422,'파일 이름은 200자 이내로 입력해 주세요.');
   const id=`${randomUUID()}.${extension}`;

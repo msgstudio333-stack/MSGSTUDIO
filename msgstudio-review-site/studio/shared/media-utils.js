@@ -1,4 +1,4 @@
-export const MEDIA_LIMITS={image:8*1024*1024,video:50*1024*1024};
+export const MEDIA_LIMITS={image:3*1024*1024,video:50*1024*1024};
 export const videoURL=value=>/^\/media\/[a-f0-9-]+\.(mp4|webm)$/.test(value??'')?value:'';
 export function normalizeEmbedURL(value,depth=0){
   if(typeof value!=='string'||value.length>2000||depth>1)return null;

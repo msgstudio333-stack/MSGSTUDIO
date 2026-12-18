@@ -74,7 +74,7 @@ test('inbox opens private details in a modal, escapes messages and previews mail
   const node=key=>{if(!nodes.has(key))nodes.set(key,{innerHTML:'',textContent:'',disabled:false,hidden:false,classList:{toggle(){}},addEventListener(name,fn){this.events??={};this.events[name]=fn;},querySelector(selector){return node(key+' '+selector);},focus(){focused=true;}});return nodes.get(key);};
   const dialog=node('.inquiry-dialog');dialog.showModal=()=>{shown=true;};dialog.close=()=>{closed=true;};
   const root={isConnected:true,innerHTML:'',addEventListener(name,fn){handlers[name]=fn;},querySelector:node,querySelectorAll(){return [];}};
-  const moduleSource=source.replace("import { escapeHTML as e } from '/shared/render.js';",'const e=globalThis.escapeHTML;');
+  const moduleSource=source.replace("import { escapeHTML as e } from '../shared/render.js';",'const e=globalThis.escapeHTML;');
   const {runInNewContext}=await import('node:vm');const context={escapeHTML,Date,encodeURIComponent,console};
   runInNewContext(moduleSource.replace('export async function mountInquiries','async function mountInquiries')+'\nglobalThis.mount=mountInquiries;',context);
   const calls=[];

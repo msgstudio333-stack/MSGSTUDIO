@@ -33,7 +33,7 @@ test('raw uploads require MFA, check file signatures and enforce separate image/
   await f.enroll(c);
   assert.equal((await c.call('/api/admin/upload-file','POST',undefined,{raw:Buffer.from('<script>bad</script>'),headers})).status,422);assert.equal(f.BUCKET.values.size,0);
   assert.equal((await c.call('/api/admin/upload-file','POST',undefined,{raw:mp4,headers:{...headers,'Content-Length':String(50*1024*1024+1)}})).status,413);
-  assert.equal((await c.call('/api/admin/upload-file','POST',undefined,{raw:mp4,headers:{...headers,'Content-Type':'image/png','Content-Length':String(8*1024*1024+1)}})).status,413);
+  assert.equal((await c.call('/api/admin/upload-file','POST',undefined,{raw:mp4,headers:{...headers,'Content-Type':'image/png','Content-Length':String(3*1024*1024+1)}})).status,413);
   assert.equal((await c.call('/api/admin/upload-file','POST',undefined,{raw:mp4,headers:{...headers,'Content-Type':'text/html'}})).status,415);
   const result=await c.call('/api/admin/upload-file','POST',undefined,{raw:mp4,headers});assert.equal(result.status,201);assert.equal(result.data.media.mime,'video/mp4');assert.equal(result.data.media.name,'포트폴리오 영상.mp4');assert.equal(result.data.media.size,mp4.length);
   assert.equal((await c.call('/api/admin/upload-file','POST',undefined,{raw:webm,headers:{...headers,'Content-Type':'video/webm','X-File-Name':'test.webm'}})).status,201);

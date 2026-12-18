@@ -1,4 +1,4 @@
-import { escapeHTML as e } from '/shared/render.js';
+import { escapeHTML as e } from '../shared/render.js';
 const statusLabels={new:'새 문의',reviewing:'검토 중',replied:'답변 완료'};
 const emailLabels={not_configured:'메일 연결 필요',pending:'발송 대기',sending:'발송 요청 중',accepted:'발송 요청 완료',failed:'발송 확인 필요',uncertain:'발송 이력 확인 필요'};
 export async function mountInquiries(root, api, onChange) {

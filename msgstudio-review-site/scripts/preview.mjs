@@ -16,7 +16,7 @@ const sourceFiles=new Map([
 ]);
 const dev=live?await (await import('./live-assets.mjs')).liveAssets(sourceFiles):null;
 let share=null;
-if(dev&&existsSync(resolve(root,'.openai/share.json'))){
+if(dev&&process.argv.includes('--legacy-sites-sync')&&existsSync(resolve(root,'.openai/share.json'))){
   const config=JSON.parse(readFileSync(resolve(root,'.openai/share.json'),'utf8'));
   if(config.project_id!==JSON.parse(readFileSync(resolve(root,'.openai/hosting.json'),'utf8')).project_id)throw Error('공유 대상 사이트 ID를 확인해 주세요.');
   share=(await import('./share-sync.mjs')).createShareSync({origin:config.origin,root,files:sourceFiles});

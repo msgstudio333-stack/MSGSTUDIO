@@ -1,4 +1,4 @@
-import { escapeHTML as e } from '/shared/render.js';
+import { escapeHTML as e } from '../shared/render.js';
 
 export function authView(auth,{message='',secret='',recoveryCodes=[]}={}) {
   const stage=auth.stage??'login';
