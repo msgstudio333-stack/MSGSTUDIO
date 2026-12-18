@@ -19,18 +19,35 @@ const editorBase='https://msgstudio333-stack.github.io/MSGSTUDIO/';
 const editorFiles=new Set(['admin/app.js','admin/auth-view.js','admin/portfolio-editor.js',
   'admin/news-editor.js','admin/news-editor.css','admin/inquiries.js','admin/studio.css',
   'shared/content.css','shared/media.js','shared/media-utils.js','shared/news.js','shared/render.js','news.css']);
-async function editorAsset(path,headers,method){
+async function editorAsset(path,headers,method,assets,embedded){
   const file=path.slice('/admin/ui/'.length);
   if(file&&!editorFiles.has(file))throw error(404,'지원하지 않는 화면 파일입니다.');
   const target=editorBase+(file==='news.css'?file:'msgstudio-review-site/studio/'+(file||'admin/index.html'));
   const type=!file?'text/html':file.endsWith('.css')?'text/css':'text/javascript';
+  // Keep the authenticated document at /admin/ui/ so syncAuth does not
+  // redirect again. Embedded HTML only references the bundled static files.
+  function bundled(){
+    const [mime,data]=assets['/'+(file||'admin/index.html')]??[];
+    if(!data)throw error(503,'관리자 화면 파일이 없습니다.');
+    headers.set('Content-Type',mime);
+    headers.set('X-MSGSTUDIO-UI','embedded');
+    return new Response(method==='HEAD'?null:Buffer.from(data,'base64'),{headers});
+  }
+  if(embedded)return bundled();
+  let stage='request',status=0;
   try{
-    const response=await fetch(target,{redirect:'error',credentials:'omit',signal:AbortSignal.timeout(10000)});
-    const mime=response.headers.get('content-type')?.split(';')[0];
-    if(response.status!==200||(mime!==type&&!(type==='text/javascript'&&mime==='application/javascript')))throw Error();
+    const response=await fetch(target,{redirect:'manual',signal:AbortSignal.timeout(5000)});
+    status=response.status;
+    stage='status';
+    if(status!==200)throw Error();
+    stage='mime';
+    const mime=response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+    if(mime!==type&&!(type==='text/javascript'&&mime==='application/javascript'))throw Error();
+    stage='body';
     let body=await response.text();
     if(!body.trim())throw Error();
     if(!file){
+      stage='markup';
       if(!body.includes('src="/admin/app.js"'))throw Error();
       body=body.replaceAll('href="/admin/','href="/admin/ui/admin/').replaceAll('src="/admin/','src="/admin/ui/admin/')
         .replaceAll('href="/shared/','href="/admin/ui/shared/').replaceAll('src="/shared/','src="/admin/ui/shared/')
@@ -39,8 +56,10 @@ async function editorAsset(path,headers,method){
     headers.set('Content-Type',type+'; charset=utf-8');
     headers.set('X-MSGSTUDIO-UI','github-pages');
     return new Response(method==='HEAD'?null:body,{headers});
-  }catch{
-    throw error(503,'GitHub 관리자 화면을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.');
+  }catch(reason){
+    if(reason?.name==='TimeoutError'||reason?.name==='AbortError')stage='timeout';
+    console.warn('editor_asset_fallback',{file:file||'admin/index.html',stage,status});
+    return bundled();
   }
 }
 export function createHandler(assets={}){
@@ -112,7 +131,7 @@ export function createHandler(assets={}){
           return new Response(null,{status:302,headers});
         }
         if(path!=='/admin/ui/')await requireAuth();
-        return await editorAsset(path,headers,request.method);
+        return await editorAsset(path,headers,request.method,assets,url.searchParams.get('source')==='embedded');
       }
       async function state(){return {admin:security.admin(),documents:await store.documents(true),menus:await store.menus(),media:(await all('SELECT * FROM media ORDER BY created DESC')).map(row=>({...row,url:`/media/${row.id}`})),inquiryCounts:await inquiries.counts()};}
       async function publicState(){return publicNavigation(store);}
